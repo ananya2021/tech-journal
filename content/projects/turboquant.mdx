@@ -1,0 +1,66 @@
+---
+title: "TurboQuant"
+description: "A from-scratch exploration of extreme KV-cache quantization for local LLM inference, inspired by Google's TurboQuant paper."
+status: "in-progress"
+started: "2026-02-10"
+updated: "2026-02-24"
+tags: ["AI", "Research", "Systems"]
+featured: true
+---
+
+## Why this exists
+
+Running larger context windows locally keeps hitting the same wall: it's not the model weights that blow up memory, it's the KV cache. I wanted to understand — hands on, not just by reading the paper — whether the compression ratios Google's TurboQuant paper claims actually hold up on consumer hardware, against a real (if small) local model.
+
+This project is my attempt to reimplement the core ideas from that paper against a local Qwen3-7B GGUF checkpoint, and document what breaks along the way.
+
+## Goals
+
+- Reproduce TurboQuant's core pipeline: random rotation → polar quantization → a QJL-style projection step.
+- Get the KV cache footprint down meaningfully (targeting 4–6x) without a visible hit to output quality.
+- Understand where the technique's assumptions stop matching a small local model versus the large-scale setups in the paper.
+- Write it up clearly enough that future-me can pick this back up without re-reading the paper from scratch.
+
+## Architecture
+
+The pipeline sits between attention and the cache write, as a compression step on the key/value tensors before they're stored:
+
+```python
+def compress_kv(key, value, rotation, bits=4):
+    # 1. Random rotation to decorrelate dimensions
+    key_r = rotation @ key
+    value_r = rotation @ value
+
+    # 2. Polar quantization — separate magnitude and direction
+    key_q = polar_quantize(key_r, bits=bits)
+    value_q = polar_quantize(value_r, bits=bits)
+
+    return key_q, value_q
+```
+
+Decompression happens lazily, only when a cached entry is actually attended to, rather than eagerly reconstructing the whole cache every step. That single decision ended up mattering more for real-world latency than the quantization scheme itself.
+
+## Problems encountered
+
+The first working version was numerically correct and nearly useless in practice — decompression was happening on every forward pass regardless of whether the tokens were used, which erased any memory savings under real inference load.
+
+The second problem was subtler: polar quantization at 4 bits was fine on short sequences, but accuracy degraded noticeably past ~2K tokens, in a way the paper's own benchmarks didn't fully surface for me at this model size.
+
+## Solutions
+
+- Rewrote the cache wrapper so decompression is lazy and scoped to the attention window actually being computed, not the full cache.
+- Added a hybrid bit-width scheme — 4 bits for older context, 6 bits for the most recent ~512 tokens — which recovered most of the lost accuracy at a small memory cost.
+
+> The real win wasn't the quantization math. It was rethinking *when* decompression happens.
+
+## Lessons learned
+
+- Reproducing a systems paper against a much smaller model doesn't invalidate the paper — it just moves you to a different, less-studied corner of its assumptions.
+- "Filter cheaply, then rank precisely" (the same pattern I noticed while reading the paper — see the linked journal entry below) shows up again here, just applied to cache eviction instead of vector search.
+- Lazy anything is almost always worth trying before adding more compression.
+
+## Future improvements
+
+- Benchmark against longer contexts (32K+) once I have the hardware to test it properly.
+- Try replacing the fixed hybrid bit-width split with an adaptive one based on attention scores.
+- Package the cache wrapper as a standalone, model-agnostic library rather than code wired directly into one inference script.
