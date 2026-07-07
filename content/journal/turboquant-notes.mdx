@@ -1,0 +1,31 @@
+---
+title: "Notes on TurboQuant and Fast Vector Search"
+date: "2026-02-18"
+excerpt: "Digging into how TurboQuant approaches approximate nearest neighbor search at scale, and what stood out."
+tags: ["AI", "Research", "Systems"]
+---
+
+I spent this week reaching the research paper on the method of turboquant which helps in quantization of kv cache and trying to implement it in a dummy model. 
+## The core problem
+
+Google published this paper in 2024 explaining how normal quantization helps in compression of weights using fine tuning and other methods which helps reduce the memory but the other thing which takes up tons of memory when the llm is running is the kv cache system (key value query system) which is present in the multi attention head in transformer system . this paper finds a way to reduce or quantize this kv cache upto 6 times without afftecting the accuracy one bit. How do they do it u ask ? By random roration , Polar quant , implementing QJL system . The implementations of this paper is what i tried to approach in my project implementing it on a local qwen3:7B model whose gguf i found in huggingface .
+
+## What stood out
+
+The most interesting part of the design is how aggressively it prunes the search space before doing any distance calculations at all. Instead of treating quantization purely as a compression step, it treats it as a filtering step first and a compression step second.
+
+```python
+def coarse_filter(query, index, candidates=256):
+    # Cheap, low-precision distance estimate
+    scores = index.quantized_distance(query)
+    return scores.topk(candidates)
+```
+
+That small reordering — filter cheaply, then rank precisely — is a pattern I keep seeing across fast retrieval systems, and I want to look for it more deliberately going forward.
+
+## Open questions
+
+- How does recall degrade under real-world, non-uniform embedding distributions?
+- What does the latency curve look like as index size grows past a few hundred million vectors?
+
+I don't have firm answers yet. Filing this under "revisit in a month" and moving on.
