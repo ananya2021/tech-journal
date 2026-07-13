@@ -3,14 +3,14 @@ import type { ProjectStatus } from "@/types/project";
 
 const STATUS_CONFIG: Record<
   ProjectStatus,
-  { 
+  {
     label: string;
-     dot: string; 
-     className: string 
+    dot: string;
+    className: string;
   }
 > = {
-  "in-progress": {
-    label: "In Progress",
+  ongoing: {
+    label: "Ongoing",
     dot: "🟡",
     className: "bg-accent-peach/35",
   },
@@ -18,11 +18,6 @@ const STATUS_CONFIG: Record<
     label: "Completed",
     dot: "🟢",
     className: "bg-accent-sage/35",
-  },
-  archived: {
-    label: "Archived",
-    dot: "⚪",
-    className: "bg-muted",
   },
 };
 
