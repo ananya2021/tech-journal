@@ -1,0 +1,182 @@
+---
+title: Why Transformers? From RNNs to Modern LLMs
+date: '2026-05-30'
+tags:
+  - AI
+  - LLMs
+  - transformer
+excerpt: >-
+  Learned about shortcomings of RNN and revolution that Transformer architecture
+  made after 2016 .
+draft: false
+status: published
+collection: transformer-architecture
+project: null
+updatedAt: '2026-07-13T07:21:54.522Z'
+---
+# Why Transformers? From RNNs to Modern LLMs
+
+## Introduction
+
+When I first started learning about Large Language Models, one question kept coming to my mind.
+
+If models like ChatGPT, Qwen, Llama and Claude are all based on the Transformer architecture, then what existed before Transformers?
+
+The answer was **Recurrent Neural Networks (RNNs)**.
+
+Understanding why Transformers replaced RNNs helped me appreciate why modern language models are so powerful. Before diving into tokenization, embeddings and attention, I wanted to understand the problem that Transformers were originally designed to solve.
+
+---
+
+## Understanding Sequential Data
+
+Natural language is sequential.
+
+The meaning of a sentence depends not only on the words present in it but also on the order in which those words appear.
+
+For example,
+
+> The cat chased the dog.
+
+and
+
+> The dog chased the cat.
+
+contain the same words but convey completely different meanings.
+
+Any model designed for Natural Language Processing must therefore preserve the order of words while understanding the sentence.
+
+---
+
+## Recurrent Neural Networks (RNNs)
+
+Before Transformers, **Recurrent Neural Networks (RNNs)** were widely used for Natural Language Processing tasks.
+
+Unlike traditional neural networks, which process every input independently, an RNN processes one word at a time while maintaining information from the previous word using a **hidden state**.
+
+This hidden state acts as the model's memory and carries information throughout the sentence.
+
+For example,
+
+```
+I → love → Artificial → Intelligence
+```
+
+Instead of reading all four words together, an RNN reads them one after another.
+
+After processing each word, it updates its hidden state and passes it to the next step.
+
+The hidden state can be represented as
+
+$$
+h_t=f(W_hh_{t-1}+W_xx_t+b)
+$$
+
+where,
+
+- $h_t$ = Current hidden state
+- $h_{t-1}$ = Previous hidden state
+- $x_t$ = Current input token
+- $W_h$ and $W_x$ = Learnable weight matrices
+- $b$ = Bias
+
+---
+
+## Why RNNs Were Successful
+
+RNNs introduced the idea of remembering previous information while processing a sequence.
+
+This allowed the network to understand sentences much better than traditional feed-forward neural networks because every prediction depended on the previous context.
+
+For many years, they became the standard choice for
+
+- Language Translation
+- Speech Recognition
+- Text Generation
+- Sentiment Analysis
+
+---
+
+## Problems with RNNs
+
+Although RNNs were revolutionary at the time, they had several major limitations.
+
+### 1. Sequential Processing
+
+The biggest drawback of an RNN is that it processes words one after another.
+
+It cannot process an entire sentence simultaneously because every new hidden state depends on the previous one.
+
+For a sentence containing hundreds of words, every computation has to wait for the previous computation to finish.
+
+This makes training slow and difficult to parallelize.
+
+---
+
+### 2. Difficulty Remembering Long Context
+
+As the sentence becomes longer, the hidden state struggles to preserve information from the beginning of the sequence.
+
+Important information gradually fades away before reaching the final words.
+
+This makes understanding long paragraphs extremely difficult.
+
+---
+
+### 3. Vanishing Gradient Problem
+
+During training, gradients are propagated backwards through time.
+
+For long sequences, these gradients become extremely small.
+
+As a result, the earlier layers receive almost no updates, making it difficult for the network to learn long-range dependencies.
+
+This problem is known as the **Vanishing Gradient Problem**.
+
+---
+
+## Enter the Transformer
+
+The Transformer architecture was introduced to overcome these limitations.
+
+Instead of processing one token after another, Transformers process the **entire sequence simultaneously**.
+
+Rather than depending on a hidden state, Transformers allow every token to directly interact with every other token using the **Self-Attention Mechanism**.
+
+This makes it possible to capture both short-range and long-range relationships much more effectively.
+
+Since all tokens are processed together, Transformers can also utilize parallel computation on GPUs, making them significantly faster to train than RNNs.
+
+---
+
+## Why Transformers Became the Standard
+
+The introduction of Transformers completely changed the field of Natural Language Processing.
+
+They solved the biggest limitations of RNNs while making it possible to train models containing billions of parameters.
+
+Today, almost every modern Large Language Model—including GPT, Llama, Claude, Gemini and Qwen—is based on the Transformer architecture.
+
+However, simply replacing RNNs was not enough.
+
+A Transformer still needs a way to convert human language into numbers before it can process text.
+
+This is where **Tokenization** and **Vector Embeddings** come into the picture, which will be covered in the next journal.
+
+---
+
+## Key Takeaways
+
+- Natural language is sequential, making context essential for understanding meaning.
+- RNNs introduced hidden states to preserve sequential information.
+- RNNs suffered from sequential computation, limited long-term memory and the vanishing gradient problem.
+- Transformers solved these issues by introducing parallel processing and the Self-Attention mechanism.
+- The Transformer architecture forms the foundation of every modern Large Language Model.
+
+---
+
+## My Understanding
+
+While learning Transformers, I initially thought they were simply "better neural networks." However, I later realised that the biggest innovation wasn't just increasing model size—it was changing **how information flows through the network**.
+
+Instead of forcing information to travel through a hidden state like RNNs, Transformers allow every token to communicate directly with every other token using attention. This architectural change is what made today's Large Language Models possible.

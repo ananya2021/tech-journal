@@ -1,0 +1,37 @@
+[
+  {
+    "slug": "transformer-architecture",
+    "name": "Transformer Architecture",
+    "description": "A deep dive into attention mechanisms, positional encoding, and the building blocks behind modern transformer models."
+  },
+  {
+    "slug": "how-large-language-models-work",
+    "name": "How Large Language Models Work",
+    "description": "Notes on tokenization, pretraining, fine-tuning, and the systems that turn text into intelligence."
+  },
+  {
+    "slug": "ai-engineering",
+    "name": "AI Engineering",
+    "description": "Practical patterns for building, evaluating, and shipping real systems on top of AI models."
+  },
+  {
+    "slug": "graph-databases",
+    "name": "Graph Databases",
+    "description": "Exploring graph data models, query languages, and when a graph beats a relational schema."
+  },
+  {
+    "slug": "running-local-llms",
+    "name": "Running Local LLMs",
+    "description": "Hardware, quantization, and tooling notes for running language models entirely on local machines."
+  },
+  {
+    "slug": "turboquant-research",
+    "name": "TurboQuant Research",
+    "description": "Ongoing notes on fast approximate nearest neighbor search and vector retrieval systems."
+  },
+  {
+    "slug": "model-evaluation",
+    "name": "Model Evaluation",
+    "description": "Benchmarks, evaluation harnesses, and thinking through what it actually means for a model to be 'good.'"
+  }
+]

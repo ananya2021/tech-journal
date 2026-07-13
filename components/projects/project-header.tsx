@@ -1,41 +1,40 @@
-import { CalendarDays, RefreshCw } from "lucide-react";
+import { CalendarRange } from "lucide-react";
 
-import { Tag } from "@/components/journal/tag";
-import { ReadingTime } from "@/components/journal/reading-time";
-import { StatusBadge } from "@/components/projects/status-badge";
-import { formatDate } from "@/lib/format";
-import type { ProjectMeta } from "@/types/project";
+import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
+import type { ProjectDefinition } from "@/types/project";
 
-export function ProjectHeader({ project }: { project: ProjectMeta }) {
+export function ProjectHeader({ project }: { project: ProjectDefinition }) {
   return (
-    <header className="mb-12 flex flex-col items-center text-center">
-      <div className="mb-5 flex flex-wrap items-center justify-center gap-2">
-        <StatusBadge status={project.status} />
-        {project.tags.map((tag) => (
-          <Tag key={tag} label={tag} />
-        ))}
+    <header className="mb-14 flex flex-col items-center text-center">
+      <div className="mb-5">
+        <ProjectStatusBadge status={project.status} />
       </div>
 
-      <h1 className="text-balance font-serif text-4xl leading-tight text-foreground sm:text-5xl md:text-6xl">
+      <h1 className="text-balance font-serif text-4xl leading-tight text-foreground sm:text-5xl">
         {project.title}
       </h1>
 
-      <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">
+      <p className="mt-4 max-w-xl text-balance text-base leading-relaxed text-muted-foreground">
         {project.description}
       </p>
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
-          <CalendarDays className="h-3.5 w-3.5" strokeWidth={1.75} />
-          Started {formatDate(project.started)}
+          <CalendarRange className="h-3.5 w-3.5" strokeWidth={1.75} />
+          {project.timeline}
         </span>
-        <span className="text-border">•</span>
-        <span className="inline-flex items-center gap-1.5">
-          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
-          Updated {formatDate(project.updated)}
+      </div>
+
+      <div className="mt-6 flex w-full max-w-xs items-center gap-3">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full bg-accent-lavender"
+            style={{ width: `${project.progress}%` }}
+          />
+        </div>
+        <span className="text-xs font-medium text-muted-foreground">
+          {project.progress}%
         </span>
-        <span className="text-border">•</span>
-        <ReadingTime minutes={project.readingTime} />
       </div>
     </header>
   );

@@ -4,6 +4,8 @@ export interface PostFormInput {
   date: string;
   tags: string[];
   content: string;
+  collection: string;
+  project: string | null;
 }
 
 export const TAG_SUGGESTIONS: string[] = [

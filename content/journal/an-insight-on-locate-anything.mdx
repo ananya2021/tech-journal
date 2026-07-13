@@ -1,0 +1,192 @@
+---
+title: An Insight on Locate Anything
+date: '2026-07-02'
+tags:
+  - AI
+  - LLMs
+  - Nvidia
+  - Research
+excerpt: >-
+  Locate anything is a VLM made by Nvidia and in this journal we will be
+  checking out its features advantages and disadvantages .
+draft: false
+status: published
+collection: model-evaluation
+project: null
+updatedAt: '2026-07-13T07:23:23.850Z'
+---
+# Testing NVIDIA's Locate Anything VLM
+
+*A project analysis and stress-testing journal documenting my experience with NVIDIA's Locate Anything Vision Language Model.*
+
+---
+
+# Why I Picked This Model
+
+It is a Vision Language Model, hence it takes text and images as inputs and can give text and image outputs too.
+
+I got into it as a project analysis for my internship.
+
+Unlike other VLMs, it uses the **Parallel Box Decoding (PBD)** method, which I plan to read more about later.
+
+It is an amazing model and performs all the listed tasks, but it does come with some problems, which I discovered while testing it.
+
+---
+
+# Experimental Setup
+
+Since I didn't have an NVIDIA GPU, I had to work on **Kaggle**, which is an amazing platform that provides cloud GPUs.
+
+I used a **T4 GPU** instance and installed the model from **Hugging Face**.
+
+---
+
+# Features I Tested
+
+I individually ran tests to verify all the capabilities NVIDIA claims Locate Anything provides.
+
+## Spotting People and Vehicles
+
+- Pretty cool feature.
+- Its `ground_single` function showed some problems during negative tests.
+- It also hallucinated in certain cases.
+
+---
+
+## Identifying Graspable Objects
+
+- Worked perfectly.
+- No hallucinations.
+- Great potential for robotics and manipulation tasks.
+
+---
+
+## Locating Buttons and Menus
+
+Tested successfully.
+
+---
+
+## Document Understanding
+
+Out of the **10 tests** I conducted:
+
+- **5 were partially successful.**
+- It faced issues categorizing paragraphs and headings.
+- It also struggled to mark specific sections when asked.
+
+---
+
+## Counting Objects
+
+Tested successfully.
+
+---
+
+## Pre-Labelling Data Annotations
+
+Tested successfully.
+
+---
+
+## OCR (Number Plates & Sign Boards)
+
+Tested successfully.
+
+---
+
+# Dataset Information
+
+The exact training dataset has not been publicly revealed by NVIDIA.
+
+However, according to the Hugging Face documentation, some of the major datasets include:
+
+- COCO
+- LVIS
+- VisDrone
+- ScreenSpot-Pro
+
+The model is also reported to have been trained on approximately:
+
+- **12M Images**
+- **138M+ Queries**
+- **785M Bounding Boxes**
+
+---
+
+# Stress Testing Results
+
+During stress testing I observed the following issues.
+
+## 1. Hallucinations during Negative Tests
+
+The model has a tendency to hallucinate when negative tests are performed, especially while using the `ground_single` function.
+
+It almost treats object detection as compulsory even when the object is absent.
+
+Interestingly, switching to the `ground_multi` function solves this problem to a large extent.
+
+---
+
+## 2. Repetition Loop on Specific Prompts
+
+When given highly specific prompts, such as:
+
+- "Find a Sparrow" instead of "Bird"
+- "Find a Porsche 911 GT3 RS" instead of "Car"
+
+the model often enters a repetition loop and produces incorrect outputs.
+
+---
+
+## 3. Image Quality Dependency
+
+The model requires relatively clean and identifiable objects.
+
+When tested on blurred or low-quality images, it struggled to locate objects accurately.
+
+---
+
+## 4. Video Processing Limitations
+
+The model does not particularly work on video streams.
+
+It can process approximately **300 frames**, but each frame is handled independently rather than understanding temporal information across frames.
+
+---
+
+## 5. Fine-Tuning
+
+If someone wishes to fine-tune the model, they require a dataset containing **image-prompt pairs**, which is difficult to obtain.
+
+Apart from that, the model can be fine-tuned similarly to most Vision Language Models.
+
+---
+
+# What I Learned
+
+Overall, it was a really fun project to work on.
+
+The VLM performs surprisingly well across multiple tasks, especially graspable object detection and OCR.
+
+However, stress testing exposed several limitations that wouldn't normally appear in standard demonstrations.
+
+Working on this project also made me curious about the **Parallel Box Decoding (PBD)** system used by Locate Anything.
+
+I would like to read the original paper and understand how it differs from traditional object grounding methods.
+
+---
+
+# Additional Notes
+
+One thing worth noting is that, according to NVIDIA's license, the model is **not open for commercial fine-tuning**.
+
+It can currently be fine-tuned only for **research or project purposes**.
+
+---
+
+# Next Rabbit Hole 🐇
+
+- Read the paper on **Parallel Box Decoding (PBD)**.
+- Understand why `ground_multi` reduces hallucinations compared to `ground_single`.
+- Work on ****Ornith 1.0**** another exceptional self-scaffolding model

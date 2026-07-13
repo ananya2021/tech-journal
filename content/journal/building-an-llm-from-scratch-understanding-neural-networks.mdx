@@ -1,0 +1,230 @@
+---
+title: 'Building an LLM from Scratch: Understanding Neural Networks'
+date: '2026-06-12'
+tags:
+  - AI
+  - LLMs
+excerpt: ''
+draft: false
+status: published
+collection: how-large-language-models-work
+project: null
+updatedAt: '2026-07-13T07:23:12.479Z'
+---
+## Introduction
+
+Before learning how Large Language Models are trained, I realised I first needed to understand what they are actually built upon.
+
+Every Transformer, Vision Language Model or Large Language Model is ultimately a very large **Neural Network**.
+
+Understanding how a single artificial neuron works helped me understand how billions of parameters collectively learn patterns from data.
+
+This journal documents the fundamental building blocks of Neural Networks before moving on to how they actually learn.
+
+---
+
+## What is a Neural Network?
+
+A Neural Network is a computational model inspired by the human brain.
+
+Just as the human brain consists of billions of interconnected neurons, a Neural Network consists of thousands or even billions of **artificial neurons** connected together.
+
+Each neuron receives information, performs a mathematical operation and passes the result to the next neuron.
+
+By combining millions or even billions of these simple computations, the network is capable of learning highly complex patterns.
+
+Modern Large Language Models are simply extremely large Neural Networks containing billions of learnable parameters.
+
+---
+
+## Artificial Neurons
+
+A neuron is the smallest computational unit inside a Neural Network.
+
+Each neuron receives several inputs.
+
+These inputs are multiplied by their respective weights, combined together with a bias and then passed through an activation function to produce the output.
+
+The operation performed by a neuron can be represented mathematically as
+
+$$
+y = f\left(\sum_{i=1}^{n} w_i x_i + b\right)
+$$
+
+where,
+
+- $x_i$ = Input values
+- $w_i$ = Weights
+- $b$ = Bias
+- $f$ = Activation Function
+- $y$ = Output of the neuron
+
+---
+
+## Inputs
+
+Inputs represent the information entering a neuron.
+
+Every neuron may receive multiple inputs depending on the complexity of the network.
+
+These inputs can represent numerical values, extracted features or the outputs of neurons from the previous layer.
+
+The neuron processes all of these inputs simultaneously before producing an output.
+
+---
+
+## Weights
+
+Every connection between two neurons has an associated **Weight**.
+
+Weights determine the importance of each input.
+
+A larger weight means that the corresponding input has a greater influence on the final output.
+
+During training, these weights are continuously updated so that the network gradually improves its predictions.
+
+Learning in a Neural Network is essentially the process of finding the best possible values for these weights.
+
+---
+
+## Bias
+
+In addition to the weighted inputs, every neuron also contains a **Bias**.
+
+The bias provides the neuron with additional flexibility by allowing the output to shift independently of the input values.
+
+Without a bias term, the learning capability of the network would be significantly limited.
+
+The bias is represented by
+
+$$
+b
+$$
+
+and is added before applying the activation function.
+
+---
+
+## Activation Functions
+
+After calculating the weighted sum of the inputs, the result is passed through an **Activation Function**.
+
+The activation function decides how strongly the neuron should respond.
+
+Without an activation function, a Neural Network would simply perform a series of linear operations and would be unable to learn complex relationships.
+
+The activation function introduces non-linearity into the network, making Deep Learning possible.
+
+---
+
+## Layers in a Neural Network
+
+A Neural Network is organised into multiple layers.
+
+### Input Layer
+
+The Input Layer receives the raw input data.
+
+It simply forwards the information to the next layer.
+
+---
+
+### Hidden Layers
+
+The Hidden Layers perform the actual learning.
+
+Every hidden layer extracts increasingly complex patterns from the data.
+
+As information moves deeper into the network, the model gradually builds a richer representation of the input.
+
+Most of the learning in a Neural Network takes place within these hidden layers.
+
+---
+
+### Output Layer
+
+The Output Layer produces the final prediction made by the network.
+
+Depending on the task, this could represent
+
+- a class label,
+- a numerical value,
+- or the probability of different outputs.
+
+---
+
+## How Information Flows Through a Neural Network
+
+The overall flow of information can be represented as
+
+```
+Input
+
+↓
+
+Input Layer
+
+↓
+
+Hidden Layer
+
+↓
+
+Hidden Layer
+
+↓
+
+...
+
+↓
+
+Output Layer
+
+↓
+
+Prediction
+```
+
+Every neuron performs the same mathematical operation before passing its output to the next layer.
+
+As the information moves through the network, increasingly complex features are learned.
+
+---
+
+## Why Neural Networks Are Important
+
+Neural Networks form the foundation of modern Artificial Intelligence.
+
+Although today's Large Language Models contain billions of parameters and sophisticated architectures such as Transformers, the basic computational unit is still the artificial neuron.
+
+Understanding neurons, weights, biases and activation functions makes it much easier to understand how larger AI systems are trained.
+
+---
+
+## Key Takeaways
+
+- Neural Networks are inspired by the human brain.
+- Artificial neurons are the basic computational units of a Neural Network.
+- Every neuron receives inputs, multiplies them by weights, adds a bias and applies an activation function.
+- Weights determine the importance of each input.
+- Bias provides additional flexibility to the neuron.
+- Activation functions introduce non-linearity into the network.
+- Neural Networks are organised into Input, Hidden and Output layers.
+
+The computation performed by every neuron is represented as
+
+$$
+y = f\left(\sum_{i=1}^{n} w_i x_i + b\right)
+$$
+
+---
+
+## My Understanding
+
+Before studying Neural Networks, I thought intelligence in AI models came from one complicated algorithm.
+
+However, I realised that the entire model is built using millions or even billions of extremely simple artificial neurons.
+
+Each neuron performs only a small mathematical computation, but when combined together in multiple layers, they become capable of recognising patterns, understanding language and generating text.
+
+Understanding these basic building blocks made it much easier for me to appreciate how Large Language Models are trained and why learning ultimately comes down to adjusting weights and biases.

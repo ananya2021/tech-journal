@@ -35,6 +35,9 @@ function buildFileContents(
     tags: input.tags,
     excerpt: input.excerpt.trim(),
     draft,
+    status: draft ? "draft" : "published",
+    collection: input.collection,
+    project: input.project ?? null,
     updatedAt,
   };
 
@@ -57,6 +60,10 @@ function revalidateEverywhere(slug: string): void {
   revalidatePath("/dashboard");
   revalidatePath("/journal");
   revalidatePath(`/journal/${slug}`);
+  revalidatePath("/collections");
+  revalidatePath("/collections/[slug]", "page");
+  revalidatePath("/projects");
+  revalidatePath("/projects/[slug]", "page");
 }
 
 export async function saveDraftAction(
@@ -77,6 +84,10 @@ export async function publishAction(
   originalSlug?: string,
   originalLocation?: EntryLocation
 ): Promise<void> {
+  if (!input.collection) {
+    throw new Error("A Collection is required to publish.");
+  }
+
   const slug = originalSlug ?? generateUniqueSlug(input.title);
   const now = new Date().toISOString();
   const fileContents = buildFileContents(input, false, now);
@@ -95,6 +106,10 @@ export async function updatePublishedAction(
   input: PostFormInput,
   originalSlug: string
 ): Promise<void> {
+  if (!input.collection) {
+    throw new Error("A Collection is required to publish.");
+  }
+
   const now = new Date().toISOString();
   const fileContents = buildFileContents(input, false, now);
 

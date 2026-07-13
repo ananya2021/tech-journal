@@ -3,15 +3,29 @@ import path from "path";
 import matter from "gray-matter";
 
 import type { Post, PostMeta, Entry } from "@/types/post";
-import {
-  ensureDirectory,
-  getMdxFilenames,
-  calculateReadingTime,
-  sortByDateDesc,
-} from "@/lib/content";
 
 const JOURNAL_DIRECTORY = path.join(process.cwd(), "content", "journal");
 const DRAFTS_DIRECTORY = path.join(process.cwd(), "content", "drafts");
+const WORDS_PER_MINUTE = 200;
+
+function ensureDirectory(directory: string): string {
+  if (!fs.existsSync(directory)) {
+    fs.mkdirSync(directory, { recursive: true });
+  }
+  return directory;
+}
+
+function getMdxFilenames(directory: string): string[] {
+  if (!fs.existsSync(directory)) {
+    return [];
+  }
+  return fs.readdirSync(directory).filter((file) => file.endsWith(".mdx"));
+}
+
+function calculateReadingTime(content: string): number {
+  const words = content.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
+}
 
 function parseFile(directory: string, filename: string, isDraft: boolean): Post {
   const slug = filename.replace(/\.mdx$/, "");
@@ -31,6 +45,9 @@ function parseFile(directory: string, filename: string, isDraft: boolean): Post 
       (data.updatedAt as string) ??
       (data.date as string) ??
       new Date().toISOString(),
+    collection: (data.collection as string) ?? null,
+    order: typeof data.order === "number" ? (data.order as number) : null,
+    project: (data.project as string) ?? null,
     content,
   };
 }
@@ -40,12 +57,18 @@ function stripContent(post: Post): PostMeta {
   return meta;
 }
 
+function sortByDateDesc<T extends { date: string }>(items: T[]): T[] {
+  return [...items].sort(
+    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
+  );
+}
+
 export function getAllPosts(): Post[] {
   const filenames = getMdxFilenames(JOURNAL_DIRECTORY);
   const posts = filenames.map((filename) =>
     parseFile(JOURNAL_DIRECTORY, filename, false)
   );
-  return sortByDateDesc(posts, (post) => post.date);
+  return sortByDateDesc(posts);
 }
 
 export function getAllDrafts(): Post[] {
@@ -53,7 +76,7 @@ export function getAllDrafts(): Post[] {
   const drafts = filenames.map((filename) =>
     parseFile(DRAFTS_DIRECTORY, filename, true)
   );
-  return sortByDateDesc(drafts, (draft) => draft.date);
+  return sortByDateDesc(drafts);
 }
 
 export function getAllPostMetas(): PostMeta[] {

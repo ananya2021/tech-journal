@@ -1,17 +1,12 @@
-export type ProjectStatus = "in-progress" | "completed" | "archived";
+export type ProjectStatus = "completed" | "ongoing";
 
-export interface ProjectMeta {
+export interface ProjectDefinition {
   slug: string;
   title: string;
   description: string;
   status: ProjectStatus;
-  started: string;
-  updated: string;
-  tags: string[];
-  featured: boolean;
-  readingTime: number;
-}
-
-export interface Project extends ProjectMeta {
-  content: string;
+  techStack: string[];
+  timeline: string;
+  overview: string;
+  progress: number;
 }

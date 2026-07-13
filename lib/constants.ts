@@ -11,6 +11,7 @@ export const SITE_CONFIG = {
 export const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "/" },
   { label: "Projects", href: "/projects" },
+  { label: "Collections", href: "/collections" },
   { label: "Research", href: "/research" },
   { label: "Dashboard", href: "/dashboard" },
   { label: "About", href: "/about" },

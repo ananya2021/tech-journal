@@ -7,6 +7,9 @@ export interface PostMeta {
   readingTime: number;
   draft: boolean;
   updatedAt: string;
+  collection: string | null;
+  order: number | null;
+  project: string | null;
 }
 
 export interface Post extends PostMeta {

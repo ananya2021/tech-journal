@@ -1,0 +1,292 @@
+---
+title: 'From Words to Meaning: Tokenization & Vector Embeddings'
+date: '2026-06-01'
+tags:
+  - AI
+  - transformer
+excerpt: >-
+  This journal gives an insight on my understanding of tokenisation and vector
+  embeddings which are the initial processes of transformer architecture.
+draft: false
+status: published
+collection: transformer-architecture
+project: null
+updatedAt: '2026-07-13T07:22:30.697Z'
+---
+# Introduction
+
+After understanding why Transformers replaced RNNs, the next question I had was much more fundamental.
+
+Humans understand words and sentences naturally, but computers only understand numbers. If a Large Language Model only performs mathematical operations, how does it process a sentence written in English?
+
+The answer lies in two important concepts:
+
+- Tokenization
+- Vector Embeddings
+
+Tokenization converts human language into numbers, while Vector Embeddings convert those numbers into meaningful mathematical representations that the model can understand.
+
+---
+
+# Why Can't Computers Understand Text?
+
+Unlike humans, computers cannot directly understand words.
+
+For example,
+
+```
+I love Artificial Intelligence
+```
+
+has meaning to us because we understand the language.
+
+A computer, however, only understands numerical values.
+
+Before any sentence can be processed by a Transformer, it first needs to be converted into numbers.
+
+This process is known as **Tokenization**.
+
+---
+
+# Tokenization
+
+Tokenization is the process of breaking a sentence into smaller units called **tokens**.
+A token is not always a complete word.
+Depending on the tokenizer, a token can be:
+
+- A complete word
+- Part of a word
+- A punctuation mark
+- A number
+- A special character
+
+For example,
+
+```
+I love Artificial Intelligence
+```
+
+may become
+
+```
+["I", "love", "Artificial", "Intelligence"]
+```
+
+Each token is then assigned a unique numerical ID.
+For example,
+
+| Token | Token ID |
+|--------|---------:|
+| I | 31 |
+| love | 254 |
+| Artificial | 809 |
+| Intelligence | 521 |
+
+These IDs are what the model actually receives as input.
+
+---
+
+## Vocabulary
+
+Every tokenizer has a predefined **Vocabulary**.
+A vocabulary is simply a collection of every token that the model knows.
+Each token inside the vocabulary has its own unique Token ID.
+When a sentence is given as input, the tokenizer searches the vocabulary and replaces every token with its corresponding numerical ID.
+This allows the Transformer to process text mathematically.
+
+---
+
+## AutoTokenizer
+
+While studying Hugging Face models, I also came across **AutoTokenizer**.
+
+Instead of manually creating a tokenizer for every model, Hugging Face provides an AutoTokenizer that automatically loads the correct tokenizer corresponding to a specific model.
+
+For example,
+
+```python
+from transformers import AutoTokenizer
+
+tokenizer = AutoTokenizer.from_pretrained("Qwen/Qwen3")
+```
+
+The tokenizer automatically converts raw text into the token IDs expected by that model.
+
+---
+
+## The Limitation of Token IDs
+
+Although tokenization converts text into numbers, these numbers still do not carry any meaning.
+
+Consider the following example:
+
+| Word | Token ID |
+|------|----------:|
+| Cat | 102 |
+| Dog | 305 |
+| Car | 811 |
+
+These numbers are simply identifiers.
+
+There is nothing about the numbers themselves that tells the model:
+
+- Cat and Dog are similar.
+- Car is different from both.
+
+To the computer, they are simply integers.
+
+This is where **Vector Embeddings** become important.
+
+---
+
+# Vector Embeddings
+
+Vector Embeddings convert every Token ID into a high-dimensional vector.
+
+Instead of representing a word using a single number, the model represents it using hundreds or even thousands of numerical values.
+
+These vectors capture the semantic meaning of words.
+
+Instead of
+
+```
+Cat = 102
+```
+
+the model internally represents it as something like
+
+```
+Cat =
+[
+0.14,
+-0.82,
+0.67,
+...
+]
+```
+
+The same process is repeated for every token.
+
+These vectors become the actual input to the Transformer.
+
+---
+
+## Embedding Matrix
+
+The conversion from Token IDs to vectors is performed using an **Embedding Matrix**.
+
+The embedding matrix is a learnable matrix where
+
+- every row represents one token from the vocabulary
+- every column represents one dimension of the embedding vector
+
+Whenever a Token ID is received, the corresponding row from the embedding matrix is selected.
+
+That row becomes the vector representation of the token.
+
+---
+
+## Why Vector Embeddings Are Important
+
+One of the biggest advantages of embeddings is that they capture relationships between words.
+
+Words with similar meanings tend to have similar vector representations.
+
+For example,
+
+- Cat
+- Dog
+- Lion
+
+would have vectors that are relatively close to one another because they all represent animals.
+
+Similarly,
+
+- Apple
+- Mango
+- Banana
+
+would also occupy a similar region in the embedding space.
+
+This allows the model to understand semantic relationships rather than treating every word as an independent number.
+
+---
+
+## The Complete Pipeline
+
+Before entering the Transformer, a sentence passes through the following pipeline:
+
+```
+Sentence
+
+↓
+
+Tokenization
+
+↓
+
+Vocabulary Lookup
+
+↓
+
+Token IDs
+
+↓
+
+Embedding Matrix
+
+↓
+
+Vector Embeddings
+
+↓
+
+Transformer
+```
+
+At this stage, every word has been converted into a meaningful mathematical representation.
+
+However, there is still one problem.
+
+The Transformer now understands the meaning of individual words but has no information about their positions inside the sentence.
+
+For example,
+
+```
+The cat chased the dog.
+```
+
+and
+
+```
+The dog chased the cat.
+```
+
+would generate almost identical embeddings even though they have completely different meanings.
+
+This problem is solved using **Positional Encoding**, which will be covered in the next journal.
+
+---
+
+## Key Takeaways
+
+- Computers cannot directly understand text.
+- Tokenization converts sentences into tokens.
+- Every token is assigned a unique Token ID from a predefined vocabulary.
+- Token IDs themselves do not contain semantic meaning.
+- Vector Embeddings convert Token IDs into high-dimensional vectors.
+- Similar words tend to have similar vector representations.
+- The Embedding Matrix is responsible for generating these embeddings.
+- These embeddings become the input to the Transformer.
+
+---
+
+## My Understanding
+
+Initially, I thought tokenization was the process that made a model understand language.
+
+However, I later realised that tokenization only converts text into numerical IDs. These IDs have no inherent meaning.
+
+The actual understanding begins when those Token IDs are transformed into Vector Embeddings. Instead of representing words as simple numbers, the model learns meaningful vector representations that capture semantic relationships between different words.
+
+Only after this step is the data ready to enter the Transformer architecture.

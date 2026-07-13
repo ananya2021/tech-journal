@@ -6,6 +6,8 @@ import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { EditorShell } from "@/components/editor/editor-shell";
 import { getEntryBySlug } from "@/lib/posts";
+import { getAllCollectionDefinitions } from "@/lib/collections";
+import { getAllProjects } from "@/lib/projects";
 
 interface EditEntryPageProps {
   params: Promise<{ slug: string }>;
@@ -30,11 +32,14 @@ export default async function EditEntryPage({ params }: EditEntryPageProps) {
     notFound();
   }
 
+  const collections = getAllCollectionDefinitions();
+  const projects = getAllProjects();
+
   return (
     <PageWrapper>
       <Section className="pb-24 pt-16 sm:pt-20">
         <Container>
-          <EditorShell entry={entry} />
+          <EditorShell entry={entry} collections={collections} projects={projects} />
         </Container>
       </Section>
     </PageWrapper>

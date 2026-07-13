@@ -1,0 +1,320 @@
+---
+title: 'Inside the Attention Block: How Tokens Communicate'
+date: '2026-06-04'
+tags:
+  - AI
+  - LLMs
+  - Research
+excerpt: ''
+draft: false
+status: published
+collection: transformer-architecture
+project: null
+updatedAt: '2026-07-13T07:22:47.380Z'
+---
+## Introduction
+
+After understanding Tokenization, Vector Embeddings and Positional Encoding, I finally reached what I believe is the most important concept in the Transformer architecture — **the Attention Mechanism**.
+
+Until this point, every token knew:
+
+- its own meaning through Vector Embeddings.
+- its own position through Positional Encoding.
+
+However, every token was still isolated.
+
+A Transformer still needed a way for words to communicate with one another so that every token could understand the context of the entire sentence rather than only itself.
+
+This is exactly what the **Attention Block** does.
+
+---
+
+## What is an Attention Block?
+
+An Attention Block calculates what information needs to be added to a word so that it becomes a **contextual vector**.
+
+In simple words, every token is allowed to communicate with every other token in the sentence.
+
+Instead of treating every word independently, the Transformer learns which words are important for understanding the current word.
+
+This communication between tokens allows the model to generate much richer representations called **Contextual Embeddings**.
+
+---
+
+## Why Do We Need Attention?
+
+Consider the sentence
+
+```
+The animal didn't cross the road because **it** was tired.
+```
+
+The word **it** could refer to
+
+- the animal
+- the road
+
+Humans immediately understand that **it** refers to the animal because we naturally consider the surrounding words.
+
+A Transformer needs a mathematical way to perform this same reasoning.
+
+Instead of looking only at one token, it examines the relationship between every token in the sequence.
+
+This ability to focus on relevant words is called **Attention**.
+
+---
+
+# Query, Key and Value
+
+While studying the Attention mechanism, I found that every token produces three different vectors.
+
+- Query (Q)
+- Key (K)
+- Value (V)
+
+These three vectors work together to determine how much attention each token should receive.
+
+---
+
+## Query (Q)
+
+The Query represents
+
+> **"What information am I looking for?"**
+
+Every token asks this question while trying to understand its context.
+
+---
+
+## Key (K)
+
+The Key represents
+
+> **"What information do I contain?"**
+
+Every token exposes the information it has to offer.
+
+---
+
+## Value (V)
+
+The Value represents
+
+> **"What information should I pass forward?"**
+
+Once the model determines which words are important, their Value vectors are combined to create the final contextual representation.
+
+---
+
+## How Tokens Communicate
+
+The communication process inside the Attention Block happens in four main steps.
+
+### Step 1
+
+Every token generates
+
+- Query
+- Key
+- Value
+
+vectors.
+
+---
+
+### Step 2
+
+The Query vector of one token is compared with the Key vectors of every other token.
+
+This comparison determines how relevant every other token is.
+
+The comparison is performed using the **Dot Product**.
+
+The larger the dot product,
+
+the more closely related the two tokens are.
+
+---
+
+### Step 3
+
+The similarity scores are scaled and passed through the Softmax function.
+
+Softmax converts the scores into probabilities.
+
+These probabilities determine how much attention each word should receive.
+
+---
+
+### Step 4
+
+The probabilities are multiplied with the Value vectors.
+
+The weighted combination of these Value vectors becomes the **Contextual Embedding** for that token.
+
+Instead of containing only its own meaning,
+
+the token now also contains information gathered from the rest of the sentence.
+
+---
+
+# The Attention Formula
+
+The complete Attention operation is represented as
+
+$$
+Attention(Q,K,V)
+=
+Softmax
+\left(
+\frac{QK^T}{\sqrt{d_k}}
+\right)V
+$$
+
+where
+
+- $Q$ = Query Matrix
+- $K$ = Key Matrix
+- $V$ = Value Matrix
+- $d_k$ = Dimension of the Key vectors
+
+---
+
+## Understanding the Formula
+
+### 1. $QK^T$
+
+The Query matrix is multiplied by the transpose of the Key matrix.
+
+This produces a matrix containing similarity scores between every pair of tokens.
+
+The higher the score,
+
+the more relevant two words are to each other.
+
+---
+
+### 2. Scaling by $\sqrt{d_k}$
+
+The similarity scores are divided by
+
+$$
+\sqrt{d_k}
+$$
+
+This prevents very large dot products from producing unstable values during training.
+
+Scaling keeps the scores within a manageable range before applying Softmax.
+
+---
+
+### 3. Softmax
+
+The Softmax function converts the similarity scores into probabilities.
+
+One important property of Softmax is
+
+- every value lies between 0 and 1.
+- the probabilities for every token sum to 1.
+
+This allows the model to decide how much attention should be assigned to every word.
+
+---
+
+### 4. Multiplication with V
+
+Finally,
+
+the attention weights are multiplied with the Value matrix.
+
+The resulting weighted sum becomes the new representation of the token.
+
+This representation now contains contextual information gathered from the entire sentence.
+
+---
+
+# Contextual Embeddings
+
+One of the biggest advantages of the Attention mechanism is that it creates **Contextual Embeddings**.
+
+Initially,
+
+every token only represented its own meaning.
+
+After passing through the Attention Block,
+
+every token carries information from the words that are most relevant to it.
+
+This allows the Transformer to distinguish between words whose meanings depend on context.
+
+---
+
+## Pipeline So Far
+
+```
+Sentence
+
+↓
+
+Tokenization
+
+↓
+
+Vocabulary
+
+↓
+
+Token IDs
+
+↓
+
+Vector Embeddings
+
+↓
+
+Positional Encoding
+
+↓
+
+Attention Block
+
+↓
+
+Contextual Embeddings
+```
+
+---
+
+## Key Takeaways
+
+- The Attention Block allows every token to communicate with every other token.
+- Every token generates Query, Key and Value vectors.
+- Queries determine what information a token is looking for.
+- Keys describe what information each token contains.
+- Values contain the actual information passed forward.
+- Similarity between Query and Key vectors is calculated using the Dot Product.
+- Softmax converts similarity scores into attention probabilities.
+- Weighted Value vectors create Contextual Embeddings.
+
+The complete Attention operation is
+
+$$
+Attention(Q,K,V)
+=
+Softmax
+\left(
+\frac{QK^T}{\sqrt{d_k}}
+\right)V
+$$
+
+---
+
+## My Understanding
+
+When I first saw the Attention equation, it looked like just another mathematical formula.
+
+However, after understanding the purpose of Query, Key and Value, I realised that the equation is simply a mathematical way of allowing words to communicate with one another.
+
+Instead of processing every token independently, the Attention mechanism allows each word to collect information from the words that are most relevant to it.
+
+This is the core idea that makes the Transformer architecture so powerful and enables modern Large Language Models to understand context much better than earlier architectures like RNNs.

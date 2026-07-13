@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 
 import { PageWrapper } from "@/components/layout/page-wrapper";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
+import { Breadcrumbs } from "@/components/journal/breadcrumbs";
 import { ProjectHeader } from "@/components/projects/project-header";
-import { RelatedContentSection } from "@/components/projects/related-content-section";
-import { mdxComponents } from "@/components/mdx/mdx-components";
-import { compileMdx } from "@/lib/mdx";
-import { getAllProjectMetas, getProjectBySlug } from "@/lib/projects";
-import { getAllPostMetas } from "@/lib/posts";
-import { getRelatedByTags, readMdxTagIndex, RESEARCH_DIRECTORY } from "@/lib/content";
+import { TechStackList } from "@/components/projects/tech-stack-list";
+import { PostGrid } from "@/components/journal/post-grid";
+import { getAllProjects, getProjectBySlug, getJournalsForProject } from "@/lib/projects";
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
 }
 
 export function generateStaticParams() {
-  return getAllProjectMetas().map((project) => ({ slug: project.slug }));
+  return getAllProjects().map((project) => ({ slug: project.slug }));
 }
 
 export async function generateMetadata({
@@ -46,51 +42,43 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
     notFound();
   }
 
-  const MDXContent = await compileMdx(project.content);
-
-  const relatedJournalEntries = getRelatedByTags(
-    getAllPostMetas(),
-    project.tags
-  );
-  const relatedResearchNotes = getRelatedByTags(
-    readMdxTagIndex(RESEARCH_DIRECTORY),
-    project.tags
-  );
+  const journals = getJournalsForProject(slug);
 
   return (
     <PageWrapper>
       <Section className="pb-24 pt-16 sm:pt-20">
         <Container>
-          <div className="mx-auto max-w-2xl">
-            <Link
-              href="/projects"
-              className="mb-10 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors duration-300 hover:text-foreground"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Back to Projects
-            </Link>
+          <div className="mx-auto max-w-4xl">
+            <Breadcrumbs
+              items={[
+                { label: "Projects", href: "/projects" },
+                { label: project.title },
+              ]}
+            />
 
             <ProjectHeader project={project} />
 
-            <article>
-              <MDXContent components={mdxComponents} />
-            </article>
+            <div className="mb-14">
+              <h2 className="mb-4 font-serif text-2xl text-foreground">
+                Overview
+              </h2>
+              <p className="text-lg leading-relaxed text-foreground/90">
+                {project.overview}
+              </p>
+            </div>
 
-            <div className="mt-20 flex flex-col gap-14 border-t border-border pt-14">
-              <RelatedContentSection
-                title="Related Journal Entries"
-                items={relatedJournalEntries}
-                hrefPrefix="/journal"
-                emptyTitle="No related entries yet"
-                emptyDescription="No journal entries share tags with this project yet."
-              />
-              <RelatedContentSection
-                title="Related Research Notes"
-                items={relatedResearchNotes}
-                hrefPrefix="/research"
-                emptyTitle="No related research yet"
-                emptyDescription="The Research section hasn't been written yet — related notes will appear here once it exists."
-              />
+            <div className="mb-14">
+              <h2 className="mb-4 font-serif text-2xl text-foreground">
+                Tech Stack
+              </h2>
+              <TechStackList techStack={project.techStack} />
+            </div>
+
+            <div>
+              <h2 className="mb-6 font-serif text-2xl text-foreground">
+                Related Journals
+              </h2>
+              <PostGrid posts={journals} />
             </div>
           </div>
         </Container>

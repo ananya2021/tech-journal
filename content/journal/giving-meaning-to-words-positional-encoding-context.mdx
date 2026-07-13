@@ -1,0 +1,252 @@
+---
+title: 'Giving Meaning to Words: Positional Encoding & Context'
+date: '2026-06-03'
+tags:
+  - AI
+excerpt: diving deeper into transformer architecture
+draft: false
+status: published
+collection: transformer-architecture
+project: null
+updatedAt: '2026-07-13T07:22:37.512Z'
+---
+## Introduction
+
+After learning about Tokenization and Vector Embeddings, I thought I finally understood how a Transformer processes language.
+
+Every word was converted into a vector, and similar words had similar vector representations.
+
+However, I soon realised that there was still a major problem.
+
+Although embeddings capture the meaning of individual words, they contain **no information about the order in which those words appear**.
+
+This means the Transformer still cannot distinguish between sentences that contain the same words but have completely different meanings.
+
+To solve this problem, Transformers introduce **Positional Encoding**.
+
+---
+
+## The Problem with Vector Embeddings
+
+Consider the following two sentences.
+
+```
+The dog chased the cat.
+```
+
+```
+The cat chased the dog.
+```
+
+Both sentences contain exactly the same words.
+
+After Tokenization and Vector Embeddings, the model knows what each individual word means.
+
+However, it still has no idea which word came first or how the words are related to one another.
+
+If the model only looked at embeddings, both sentences would appear almost identical.
+
+Clearly, this is not how human language works.
+
+Word order is extremely important.
+
+---
+
+## Why Position Matters
+
+In natural language, changing the order of words often changes the meaning of an entire sentence.
+
+For example,
+
+```
+She helped him.
+```
+
+and
+
+```
+He helped her.
+```
+
+contain almost the same words but express two completely different ideas.
+
+Therefore, a Transformer must not only understand **what each word means**, but also **where each word occurs in the sentence**.
+
+---
+
+# Positional Encoding
+
+Positional Encoding provides every token with information about its position inside the sequence.
+
+Instead of using only the embedding vector,
+
+```
+Embedding
+```
+
+the Transformer combines it with
+
+```
+Position Information
+```
+
+to produce a new representation.
+
+Mathematically,
+
+$$
+Input\ Representation
+=
+Embedding
++
+Positional\ Encoding
+$$
+
+This allows two identical words appearing at different positions to have different representations.
+
+As a result, the Transformer can distinguish between different sentence structures.
+
+---
+
+## Why Not Simply Number the Words?
+
+A natural question I had was:
+
+> Why can't we simply assign positions like 1, 2, 3, 4...?
+
+The problem is that position numbers alone do not provide enough information for the model to learn complex relationships between words.
+
+Instead, Transformers use specially designed positional vectors that can be added directly to the embedding vectors.
+
+These positional vectors preserve the sequential order while remaining compatible with the embedding space.
+
+---
+
+## From Embeddings to Context
+
+At this point, every token now contains
+
+- its semantic meaning (Embedding)
+- its position in the sentence (Positional Encoding)
+
+Although this is a significant improvement, the Transformer still treats every token independently.
+
+For example,
+
+consider the sentence
+
+```
+The bank is closed today.
+```
+
+The word **bank** could refer to
+
+- a financial institution
+- the side of a river
+
+The embedding alone cannot determine which meaning is correct.
+
+The correct interpretation depends on the surrounding words.
+
+In other words,
+
+**meaning depends on context.**
+
+---
+
+## Contextual Understanding
+
+Humans rarely understand words in isolation.
+
+Instead, we interpret words by considering the entire sentence.
+
+Similarly, a Transformer needs a mechanism that allows every token to gather information from the remaining tokens before making any prediction.
+
+Instead of looking only at itself,
+
+each word should be able to ask
+
+> Which other words in this sentence are important for understanding me?
+
+This idea leads directly to the **Attention Mechanism**.
+
+---
+
+## Preparing for Attention
+
+After Positional Encoding, every token now contains
+
+- semantic information
+- positional information
+
+The next step is allowing these tokens to communicate with one another.
+
+This communication takes place inside the **Attention Block**, where every token exchanges information with every other token in the sequence to generate **Contextual Embeddings**.
+
+These contextual embeddings are what make Transformers so powerful.
+
+---
+
+## Complete Pipeline So Far
+
+```
+Sentence
+
+↓
+
+Tokenization
+
+↓
+
+Vocabulary
+
+↓
+
+Token IDs
+
+↓
+
+Embedding Matrix
+
+↓
+
+Vector Embeddings
+
+↓
+
+Positional Encoding
+
+↓
+
+Attention Block
+```
+
+---
+
+## Key Takeaways
+
+- Vector Embeddings capture the meaning of words but not their positions.
+- The order of words is essential for understanding natural language.
+- Positional Encoding provides information about where each token appears in a sentence.
+- The input to a Transformer is obtained by combining Embeddings with Positional Encoding.
+
+$$
+Input = Embedding + Positional\ Encoding
+$$
+
+- Even after Positional Encoding, tokens still lack contextual understanding.
+- Context is introduced through the Attention Mechanism.
+
+---
+
+## My Understanding
+
+Initially, I assumed that once words were converted into vectors, the Transformer would automatically understand the sentence.
+
+However, I realised that embeddings only represent the meaning of individual words.
+
+To truly understand language, the model also needs to know **where words occur** and **how they relate to one another**.
+
+Positional Encoding solves the first problem by introducing order into the sequence.
+
+The next challenge is enabling words to interact with each other, which is achieved through the Attention Mechanism.

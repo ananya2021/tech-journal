@@ -1,80 +1,45 @@
-import fs from "fs";
-import path from "path";
-import matter from "gray-matter";
+import type { ProjectDefinition } from "@/types/project";
+import type { PostMeta } from "@/types/post";
+import { getAllPostMetas } from "@/lib/posts";
+import { readProjectDefinitions } from "@/lib/projects-store";
 
-import type { Project, ProjectMeta, ProjectStatus } from "@/types/project";
-import { getMdxFilenames, calculateReadingTime, sortByDateDesc } from "@/lib/content";
+export const PROJECTS: ProjectDefinition[] = [
+  {
+    slug: "tech-journal",
+    title: "Tech Journal",
+    description:
+      "A personal learning operating system for documenting AI, programming, research, and technology.",
+    status: "ongoing",
+    techStack: ["Next.js", "TypeScript", "Tailwind CSS", "MDX"],
+    timeline: "2026 — Present",
+    overview:
+      "Building a notebook-like publishing system with a writing studio, collections, and project tracking, all backed by the filesystem instead of a database.",
+    progress: 65,
+  },
+  {
+    slug: "turboquant",
+    title: "TurboQuant",
+    description:
+      "Experiments in fast approximate nearest neighbor search for large-scale vector retrieval.",
+    status: "ongoing",
+    techStack: ["Python", "Rust", "FAISS"],
+    timeline: "2026 — Present",
+    overview:
+      "Investigating quantization-first filtering strategies to speed up ANN search at scale, with a focus on recall under real-world embedding distributions.",
+    progress: 30,
+  },
+];
 
-const PROJECTS_DIRECTORY = path.join(process.cwd(), "content", "projects");
-
-const VALID_STATUSES: ProjectStatus[] = ["in-progress", "completed", "archived"];
-
-function normalizeStatus(value: unknown): ProjectStatus {
-  return (VALID_STATUSES as string[]).includes(value as string)
-    ? (value as ProjectStatus)
-    : "in-progress";
+export function getAllProjects(): ProjectDefinition[] {
+  return readProjectDefinitions();
 }
 
-function parseFile(filename: string): Project {
-  const slug = filename.replace(/\.mdx$/, "");
-  const fullPath = path.join(PROJECTS_DIRECTORY, filename);
-  const rawContent = fs.readFileSync(fullPath, "utf-8");
-  const { data, content } = matter(rawContent);
-
-  const started =
-    (data.started as string) ?? new Date().toISOString().slice(0, 10);
-
-  return {
-    slug,
-    title: (data.title as string) ?? "Untitled Project",
-    description: (data.description as string) ?? "",
-    status: normalizeStatus(data.status),
-    started,
-    updated: (data.updated as string) ?? started,
-    tags: Array.isArray(data.tags) ? (data.tags as string[]) : [],
-    featured: Boolean(data.featured),
-    readingTime: calculateReadingTime(content),
-    content,
-  };
+export function getProjectBySlug(slug: string): ProjectDefinition | undefined {
+  return readProjectDefinitions().find((project) => project.slug === slug);
 }
 
-function stripContent(project: Project): ProjectMeta {
-  const { content, ...meta } = project;
-  return meta;
-}
-
-export function getAllProjects(): Project[] {
-  const filenames = getMdxFilenames(PROJECTS_DIRECTORY);
-  const projects = filenames.map(parseFile);
-  return sortByDateDesc(projects, (project) => project.started);
-}
-
-export function getAllProjectMetas(): ProjectMeta[] {
-  return getAllProjects().map(stripContent);
-}
-
-export function getProjectBySlug(slug: string): Project | undefined {
-  const filenames = getMdxFilenames(PROJECTS_DIRECTORY);
-  const filename = filenames.find((f) => f.replace(/\.mdx$/, "") === slug);
-  if (!filename) return undefined;
-  return parseFile(filename);
-}
-
-export interface ProjectsByStatus {
-  "in-progress": ProjectMeta[];
-  completed: ProjectMeta[];
-  archived: ProjectMeta[];
-}
-
-export function getProjectsGroupedByStatus(): ProjectsByStatus {
-  const metas = getAllProjectMetas();
-  return {
-    "in-progress": metas.filter((p) => p.status === "in-progress"),
-    completed: metas.filter((p) => p.status === "completed"),
-    archived: metas.filter((p) => p.status === "archived"),
-  };
-}
-
-export function getProjectsDirectory(): string {
-  return PROJECTS_DIRECTORY;
+export function getJournalsForProject(projectSlug: string): PostMeta[] {
+  return getAllPostMetas()
+    .filter((post) => post.project === projectSlug)
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
