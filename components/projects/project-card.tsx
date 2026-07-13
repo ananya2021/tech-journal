@@ -17,13 +17,13 @@ import { Tag } from "@/components/journal/tag";
 import { ReadingTime } from "@/components/journal/reading-time";
 import { StatusBadge } from "@/components/projects/status-badge";
 import { formatDate } from "@/lib/format";
-import type { ProjectMeta } from "@/types/project";
+import type { ProjectDefinition } from "@/types/project";
 
 export function ProjectCard({
   project,
   index = 0,
 }: {
-  project: ProjectMeta;
+  project: ProjectDefinition;
   index?: number;
 }) {
   return (
