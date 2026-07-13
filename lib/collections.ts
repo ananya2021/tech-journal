@@ -139,9 +139,9 @@ export function getCollectionAdjacency(
   }
 
   return {
-    previousInCollection: index > 0 ? journals[index - 1] : null,
+    previousInCollection: index > 0 ? journals[index - 1]! : null,
     nextInCollection:
-      index < journals.length - 1 ? journals[index + 1] : null,
+      index < journals.length - 1 ? journals[index + 1]! : null,
     moreFromCollection: journals.filter((post) => post.slug !== currentSlug),
   };
 }
