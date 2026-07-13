@@ -42,9 +42,6 @@ export function ProjectCard({
         <CardHeader>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <StatusBadge status={project.status} />
-            {project.tags.slice(0, 2).map((tag) => (
-              <Tag key={tag} label={tag} />
-            ))}
           </div>
           <CardTitle className="leading-snug">{project.title}</CardTitle>
           <CardDescription className="leading-relaxed">
@@ -53,18 +50,23 @@ export function ProjectCard({
         </CardHeader>
 
         <CardContent className="flex flex-col gap-3 pt-0">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <CalendarDays className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Started {formatDate(project.started)}
-            </span>
-            <span className="text-border">•</span>
-            <span className="inline-flex items-center gap-1.5">
-              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Updated {formatDate(project.updated)}
-            </span>
-          </div>
-          <ReadingTime minutes={project.readingTime} />
+          <p className="text-sm text-muted-foreground">
+    {project.timeline}
+  </p>
+
+  <div className="space-y-2">
+    <div className="flex justify-between text-sm">
+      <span>Progress</span>
+      <span>{project.progress}%</span>
+    </div>
+
+    <div className="h-2 rounded-full bg-muted">
+      <div
+        className="h-full rounded-full bg-primary"
+        style={{ width: `${project.progress}%` }}
+      />
+    </div>
+  </div>
         </CardContent>
 
         <CardFooter>
