@@ -40,7 +40,7 @@ export function TagInput({
       inputValue === "" &&
       tags.length > 0
     ) {
-      removeTag(tags[tags.length - 1]);
+      removeTag(tags[tags.length - 1]!);
     }
   }
 
