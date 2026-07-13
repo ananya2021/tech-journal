@@ -1,7 +1,8 @@
-import type { ProjectDefinition } from "@/types/project";
+
 import type { PostMeta } from "@/types/post";
 import { getAllPostMetas } from "@/lib/posts";
 import { readProjectDefinitions } from "@/lib/projects-store";
+import type { ProjectDefinition } from "@/types/project";
 
 export const PROJECTS: ProjectDefinition[] = [
   {
@@ -43,3 +44,7 @@ export function getJournalsForProject(projectSlug: string): PostMeta[] {
     .filter((post) => post.project === projectSlug)
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
+
+export type ProjectsByStatus = Record<
+  "ongoing" | "completed",
+  ProjectDefinition[]>

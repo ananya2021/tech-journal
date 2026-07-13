@@ -1,14 +1,13 @@
 import { ProjectCard } from "@/components/projects/project-card";
 import { EmptyState } from "@/components/journal/empty-state";
-import type { ProjectMeta, ProjectStatus } from "@/types/project";
+import type { ProjectDefinition, ProjectStatus } from "@/types/project";
 import type { ProjectsByStatus } from "@/lib/projects";
 
-const GROUP_ORDER: ProjectStatus[] = ["in-progress", "completed", "archived"];
+const GROUP_ORDER: ProjectStatus[] = ["ongoing", "completed"];
 
 const GROUP_LABELS: Record<ProjectStatus, string> = {
-  "in-progress": "In Progress",
-  completed: "Completed",
-  archived: "Archived",
+  "ongoing": "Ongoing",
+  "completed": "Completed",
 };
 
 export function ProjectGrid({ grouped }: { grouped: ProjectsByStatus }) {
@@ -26,7 +25,7 @@ export function ProjectGrid({ grouped }: { grouped: ProjectsByStatus }) {
   return (
     <div className="flex flex-col gap-16">
       {GROUP_ORDER.map((key) => {
-        const projects: ProjectMeta[] = grouped[key];
+        const projects: ProjectDefinition[] = grouped[key];
         if (projects.length === 0) return null;
 
         return (
