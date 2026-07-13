@@ -1,4 +1,5 @@
 "use client";
+import { LucideIcon } from "lucide-react";
 
 import * as React from "react";
 import {
@@ -15,7 +16,7 @@ import {
 
 interface ToolbarAction {
   label: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: LucideIcon;
   wrap?: [string, string];
   linePrefix?: string;
 }
