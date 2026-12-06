@@ -99,7 +99,7 @@ export default function AboutPage() {
                 start documenting your own journey too — not for anyone else,
                 just for the version of you a year from now who will want to
                 remember how it happened. This website is a work in progress, 
-                just like my learning journey. I'm continuously adding journals, 
+                just like my learning journey. I&apos;m continuously adding journals, 
                 projects, and ideas as I learn new things.
               </p>
 

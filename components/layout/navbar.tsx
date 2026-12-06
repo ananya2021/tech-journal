@@ -15,13 +15,10 @@ import { useScrollPosition } from "@/hooks/use-scroll-position";
 import { cn } from "@/lib/utils";
 
 export function Navbar() {
-  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [openPathname, setOpenPathname] = React.useState<string | null>(null);
   const scrolled = useScrollPosition();
   const pathname = usePathname();
-
-  React.useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
+  const mobileOpen = openPathname === pathname;
 
   React.useEffect(() => {
     document.body.style.overflow = mobileOpen ? "hidden" : "";
@@ -86,7 +83,9 @@ export function Navbar() {
               size="icon"
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileOpen}
-              onClick={() => setMobileOpen((prev) => !prev)}
+              onClick={() =>
+                setOpenPathname((prev) => (prev === pathname ? null : pathname))
+              }
             >
               {mobileOpen ? (
                 <X className="h-5 w-5" strokeWidth={1.75} />
@@ -121,6 +120,7 @@ export function Navbar() {
                 >
                   <Link
                     href={item.href}
+                    onClick={() => setOpenPathname(null)}
                     className={cn(
                       "block rounded-lg px-3 py-3 text-base font-medium text-muted-foreground transition-colors duration-300 hover:bg-muted hover:text-foreground",
                       pathname === item.href && "bg-muted text-foreground"
@@ -132,7 +132,9 @@ export function Navbar() {
               ))}
               <div className="mt-3 px-3">
                 <Button className="w-full" asChild>
-                  <Link href="/dashboard/new">Start Writing</Link>
+                  <Link href="/dashboard/new" onClick={() => setOpenPathname(null)}>
+                    Start Writing
+                  </Link>
                 </Button>
               </div>
             </Container>

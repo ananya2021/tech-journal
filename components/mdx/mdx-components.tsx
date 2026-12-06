@@ -75,8 +75,8 @@ export const mdxComponents: MDXComponents = {
     />
   ),
   img: (props: ComponentProps<"img">) => (
-    // eslint-disable-next-line @next/next/no-img-element
     <span className="my-8 block overflow-hidden rounded-2xl border border-border">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img className="w-full" alt={props.alt ?? ""} {...props} />
     </span>
   ),
