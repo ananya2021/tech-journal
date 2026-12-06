@@ -174,6 +174,11 @@ export async function getDashboardStats(
 }
 
 export async function createPost(data: CreatePostData): Promise<Entry> {
+  const collectionSlug = data.collectionSlug?.trim() || null;
+  if (data.status === "published" && !collectionSlug) {
+    throw new Error("A Collection is required to publish.");
+  }
+
   const db = getDb();
   const baseSlug = data.slug?.trim() || slugify(data.title) || "untitled-entry";
 
@@ -192,8 +197,8 @@ export async function createPost(data: CreatePostData): Promise<Entry> {
             content: `${data.content.trim()}\n`,
             date: data.date,
             tags: data.tags,
-            collectionSlug: data.collectionSlug || null,
-            projectSlug: data.projectSlug || null,
+            collectionSlug,
+            projectSlug: data.projectSlug?.trim() || null,
             orderIndex: data.orderIndex ?? null,
             status: data.status,
             createdAt: now,
@@ -234,6 +239,11 @@ export async function updatePost(
   if (!existing) return undefined;
 
   const nextStatus = data.status ?? existing.status;
+  const nextCollectionSlug = data.collectionSlug?.trim() || null;
+  if (nextStatus === "published" && !nextCollectionSlug) {
+    throw new Error("A Collection is required to publish.");
+  }
+
   const now = new Date();
   const nextPublishedAt =
     nextStatus === "published"
@@ -248,8 +258,8 @@ export async function updatePost(
       content: `${data.content.trim()}\n`,
       date: data.date,
       tags: data.tags,
-      collectionSlug: data.collectionSlug || null,
-      projectSlug: data.projectSlug || null,
+      collectionSlug: nextCollectionSlug,
+      projectSlug: data.projectSlug?.trim() || null,
       orderIndex:
         data.orderIndex !== undefined ? data.orderIndex : existing.orderIndex,
       status: nextStatus,
@@ -278,6 +288,9 @@ export async function publishPost(
     .limit(1);
 
   if (!existing) return undefined;
+  if (!existing.collectionSlug) {
+    throw new Error("A Collection is required to publish.");
+  }
 
   const now = new Date();
   const [updated] = await db

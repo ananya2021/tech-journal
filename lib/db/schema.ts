@@ -87,6 +87,10 @@ export const posts = pgTable(
       sql`${table.status} in ('draft', 'published')`
     ),
     check(
+      "posts_published_collection_check",
+      sql`${table.status} = 'draft' or ${table.collectionSlug} is not null`
+    ),
+    check(
       "posts_date_format_check",
       sql`${table.date} ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'`
     ),
@@ -144,8 +148,7 @@ export const loginAttempts = pgTable(
       .notNull(),
   },
   (table) => [
-    index("login_attempts_ip_hash_idx").on(table.ipHash),
-    index("login_attempts_attempted_at_idx").on(table.attemptedAt),
     index("login_attempts_ip_attempted_idx").on(table.ipHash, table.attemptedAt),
+    index("login_attempts_attempted_at_idx").on(table.attemptedAt),
   ]
 );

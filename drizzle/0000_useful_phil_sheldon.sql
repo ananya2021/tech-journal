@@ -30,6 +30,7 @@ CREATE TABLE "posts" (
 	"published_at" timestamp with time zone,
 	CONSTRAINT "posts_slug_unique" UNIQUE("slug"),
 	CONSTRAINT "posts_status_check" CHECK ("posts"."status" in ('draft', 'published')),
+	CONSTRAINT "posts_published_collection_check" CHECK ("posts"."status" = 'draft' or "posts"."collection_slug" is not null),
 	CONSTRAINT "posts_date_format_check" CHECK ("posts"."date" ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
 );
 --> statement-breakpoint
@@ -74,9 +75,8 @@ CREATE TABLE "sessions" (
 --> statement-breakpoint
 ALTER TABLE "posts" ADD CONSTRAINT "posts_collection_slug_collections_slug_fk" FOREIGN KEY ("collection_slug") REFERENCES "public"."collections"("slug") ON DELETE set null ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE "posts" ADD CONSTRAINT "posts_project_slug_projects_slug_fk" FOREIGN KEY ("project_slug") REFERENCES "public"."projects"("slug") ON DELETE set null ON UPDATE cascade;--> statement-breakpoint
-CREATE INDEX "login_attempts_ip_hash_idx" ON "login_attempts" USING btree ("ip_hash");--> statement-breakpoint
-CREATE INDEX "login_attempts_attempted_at_idx" ON "login_attempts" USING btree ("attempted_at");--> statement-breakpoint
 CREATE INDEX "login_attempts_ip_attempted_idx" ON "login_attempts" USING btree ("ip_hash","attempted_at");--> statement-breakpoint
+CREATE INDEX "login_attempts_attempted_at_idx" ON "login_attempts" USING btree ("attempted_at");--> statement-breakpoint
 CREATE INDEX "posts_status_date_idx" ON "posts" USING btree ("status","date");--> statement-breakpoint
 CREATE INDEX "posts_collection_slug_idx" ON "posts" USING btree ("collection_slug");--> statement-breakpoint
 CREATE INDEX "posts_project_slug_idx" ON "posts" USING btree ("project_slug");--> statement-breakpoint

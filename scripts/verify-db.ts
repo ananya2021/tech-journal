@@ -124,6 +124,25 @@ async function main(): Promise<void> {
     createdPosts.push(dupPost.slug);
     assert.equal(dupPost.slug, `${draftPost.slug}-2`);
 
+    await assert.rejects(
+      () => publishPost(dupPost.slug),
+      /Collection is required/
+    );
+    await assert.rejects(
+      () =>
+        createPost({
+          title: `${prefix} Missing Collection`,
+          excerpt: "",
+          date: "2026-12-06",
+          tags: ["Test"],
+          content: "Body",
+          collectionSlug: null,
+          projectSlug: null,
+          status: "published",
+        }),
+      /Collection is required/
+    );
+
     const published = await publishPost(draftPost.slug);
     assert.equal(published?.draft, false);
     assert.equal((await getPostBySlug(draftPost.slug))?.slug, draftPost.slug);

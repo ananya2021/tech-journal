@@ -1,5 +1,5 @@
 {
-  "id": "a0cf9124-ab81-43d2-a506-d30607520d86",
+  "id": "febf7741-fd4e-4ac8-bb73-e927cc5a3623",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -81,11 +81,17 @@
         }
       },
       "indexes": {
-        "login_attempts_ip_hash_idx": {
-          "name": "login_attempts_ip_hash_idx",
+        "login_attempts_ip_attempted_idx": {
+          "name": "login_attempts_ip_attempted_idx",
           "columns": [
             {
               "expression": "ip_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "attempted_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -99,27 +105,6 @@
         "login_attempts_attempted_at_idx": {
           "name": "login_attempts_attempted_at_idx",
           "columns": [
-            {
-              "expression": "attempted_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "login_attempts_ip_attempted_idx": {
-          "name": "login_attempts_ip_attempted_idx",
-          "columns": [
-            {
-              "expression": "ip_hash",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
             {
               "expression": "attempted_at",
               "isExpression": false,
@@ -331,6 +316,10 @@
         "posts_status_check": {
           "name": "posts_status_check",
           "value": "\"posts\".\"status\" in ('draft', 'published')"
+        },
+        "posts_published_collection_check": {
+          "name": "posts_published_collection_check",
+          "value": "\"posts\".\"status\" = 'draft' or \"posts\".\"collection_slug\" is not null"
         },
         "posts_date_format_check": {
           "name": "posts_date_format_check",
