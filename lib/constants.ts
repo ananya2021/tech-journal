@@ -1,11 +1,21 @@
 import type { NavItem, SocialLink } from "@/types";
 
+function resolveSiteUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!raw) return "http://localhost:3000";
+  try {
+    return new URL(raw).toString().replace(/\/+$/, "");
+  } catch {
+    return "http://localhost:3000";
+  }
+}
+
 export const SITE_CONFIG = {
   name: "Tech Journal",
   tagline: "Build. Learn. Document. Repeat.",
   description:
     "A personal learning operating system for documenting AI, programming, research, and technology.",
-  url: "https://techjournal.dev",
+  url: resolveSiteUrl(),
 } as const;
 
 export const NAV_ITEMS: NavItem[] = [
