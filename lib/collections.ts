@@ -8,7 +8,7 @@ import {
   getCollectionMeta as dbGetCollectionMeta,
   type DbCollectionDefinition,
 } from "@/lib/db/collections";
-import type { CollectionDefinition, CollectionMeta } from "@/types/collection";
+import type { CollectionMeta } from "@/types/collection";
 import type { PostMeta } from "@/types/post";
 
 export async function getAllCollectionDefinitions(): Promise<
@@ -35,13 +35,6 @@ export async function getCollectionMeta(
 
 export async function getCollectionJournals(slug: string): Promise<PostMeta[]> {
   return dbGetCollectionJournals(slug);
-}
-
-export async function getCollectionForPost(
-  collectionSlug: string | null
-): Promise<CollectionDefinition | undefined> {
-  if (!collectionSlug) return undefined;
-  return dbGetCollectionDefinition(collectionSlug);
 }
 
 export interface CollectionAdjacent {
