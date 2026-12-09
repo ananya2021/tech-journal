@@ -37,18 +37,22 @@ export function NewCollectionDialog() {
     setError(null);
 
     startTransition(async () => {
-      const result = await createCollectionAction({
-        name: name.trim(),
-        description: description.trim(),
-        icon: icon.trim() || undefined,
-      });
-      if ("ok" in result && !result.ok) {
-        setError(result.error);
-        return;
+      try {
+        const result = await createCollectionAction({
+          name: name.trim(),
+          description: description.trim(),
+          icon: icon.trim() || undefined,
+        });
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        resetForm();
+        setOpen(false);
+        router.refresh();
+      } catch {
+        setError("Failed to create collection. Please try again.");
       }
-      resetForm();
-      setOpen(false);
-      router.refresh();
     });
   }
 

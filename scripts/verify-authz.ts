@@ -490,7 +490,21 @@ async function main(): Promise<void> {
       { cookie: authCookie }
     );
     assert.ok(!projRes.text.includes("Unauthorized") && projRes.text.includes(prefix));
-    console.log("PASS Test 4: All 10 mutating Server Actions succeed when authenticated");
+
+    // Verify invalid slugs are rejected even for authenticated owner
+    for (const badSlug of ["../x", "a/b", "a".repeat(150)]) {
+      const badDel = await callServerAction(
+        baseUrl,
+        getAction("lib/actions/post-actions.ts", "deleteEntryAction"),
+        [badSlug, "journal"],
+        { cookie: authCookie }
+      );
+      assert.ok(
+        badDel.text.includes('"ok":false'),
+        `Expected bad slug "${badSlug.slice(0, 20)}" to be rejected, got: ${badDel.text}`
+      );
+    }
+    console.log("PASS Test 4: All 10 mutating Server Actions succeed when authenticated & reject invalid slugs");
 
     // TEST 5: Logout deletes DB session row and invalidates old cookie replay
     const rawToken = sessionToken.replace(/^tj_session=/, "");

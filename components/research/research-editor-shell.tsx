@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { TagInput } from "@/components/editor/tag-input";
@@ -19,6 +20,7 @@ import { RESEARCH_STATUSES, RESEARCH_STATUS_LABELS } from "@/types/research";
 import type { ResearchFormInput, ResearchNote, ResearchStatus } from "@/types/research";
 
 export function ResearchEditorShell({ note }: { note?: ResearchNote }) {
+  const router = useRouter();
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
   const [title, setTitle] = React.useState(note?.title ?? "");
@@ -59,9 +61,16 @@ export function ResearchEditorShell({ note }: { note?: ResearchNote }) {
     const input = buildInput();
     if (!input) return;
     startTransition(async () => {
-      const result = await saveResearchAction(input, note?.slug);
-      if (result && !result.ok) {
-        setError(result.error);
+      try {
+        const result = await saveResearchAction(input, note?.slug);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        router.push(result.redirectTo ?? "/research");
+        router.refresh();
+      } catch {
+        setError("Failed to save draft due to a network or server error.");
       }
     });
   }
@@ -70,9 +79,16 @@ export function ResearchEditorShell({ note }: { note?: ResearchNote }) {
     const input = buildInput();
     if (!input) return;
     startTransition(async () => {
-      const result = await publishResearchAction(input, note?.slug);
-      if (result && !result.ok) {
-        setError(result.error);
+      try {
+        const result = await publishResearchAction(input, note?.slug);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        router.push(result.redirectTo ?? "/research");
+        router.refresh();
+      } catch {
+        setError("Failed to publish research note due to a network or server error.");
       }
     });
   }
@@ -80,9 +96,16 @@ export function ResearchEditorShell({ note }: { note?: ResearchNote }) {
   function handleDelete() {
     if (!note) return;
     startTransition(async () => {
-      const result = await deleteResearchAction(note.slug);
-      if (result && !result.ok) {
-        setError(result.error);
+      try {
+        const result = await deleteResearchAction(note.slug);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        router.push(result.redirectTo ?? "/research");
+        router.refresh();
+      } catch {
+        setError("Failed to delete research note due to a network or server error.");
       }
     });
   }

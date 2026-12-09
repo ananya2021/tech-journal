@@ -1,9 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
-import { ownerAction } from "@/lib/auth/owner-action";
+import { ownerAction, type ActionResult } from "@/lib/auth/owner-action";
 import {
   createPost,
   deletePost,
@@ -11,144 +10,215 @@ import {
   unpublishPost,
   updatePost,
 } from "@/lib/db/posts";
+import {
+  getFirstZodError,
+  PostInputSchema,
+  PublishPostInputSchema,
+  SlugSchema,
+} from "@/lib/validation";
 import type { PostFormInput } from "@/types/editor";
 import type { EntryLocation } from "@/types/post";
-
-const SAFE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-function assertValidSlug(slug: string): string {
-  const trimmed = slug.trim();
-  if (!trimmed || trimmed.length > 120 || !SAFE_SLUG_RE.test(trimmed)) {
-    throw new Error("Invalid entry slug.");
-  }
-  return trimmed;
-}
 
 export const saveDraftAction = ownerAction(async function saveDraftAction(
   input: PostFormInput,
   originalSlug?: string
-): Promise<void> {
-  if (originalSlug) {
-    const slug = assertValidSlug(originalSlug);
-    await updatePost(slug, {
-      title: input.title,
-      excerpt: input.excerpt,
-      date: input.date,
-      tags: input.tags,
-      content: input.content,
-      collectionSlug: input.collection || null,
-      projectSlug: input.project ?? null,
-      status: "draft",
-    });
-  } else {
-    await createPost({
-      title: input.title,
-      excerpt: input.excerpt,
-      date: input.date,
-      tags: input.tags,
-      content: input.content,
-      collectionSlug: input.collection || null,
-      projectSlug: input.project ?? null,
-      status: "draft",
-    });
+): Promise<ActionResult> {
+  const parsed = PostInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: getFirstZodError(parsed.error) };
   }
 
-  revalidatePath("/", "layout");
-  redirect("/dashboard");
+  let validOriginalSlug: string | undefined;
+  if (originalSlug !== undefined) {
+    const slugResult = SlugSchema.safeParse(originalSlug);
+    if (!slugResult.success) {
+      return { ok: false, error: getFirstZodError(slugResult.error) };
+    }
+    validOriginalSlug = slugResult.data;
+  }
+
+  try {
+    if (validOriginalSlug) {
+      const updated = await updatePost(validOriginalSlug, {
+        title: parsed.data.title,
+        excerpt: parsed.data.excerpt,
+        date: parsed.data.date,
+        tags: parsed.data.tags,
+        content: parsed.data.content,
+        collectionSlug: parsed.data.collection || null,
+        projectSlug: parsed.data.project,
+        status: "draft",
+      });
+      if (!updated) {
+        return { ok: false, error: "Draft entry not found." };
+      }
+    } else {
+      await createPost({
+        title: parsed.data.title,
+        excerpt: parsed.data.excerpt,
+        date: parsed.data.date,
+        tags: parsed.data.tags,
+        content: parsed.data.content,
+        collectionSlug: parsed.data.collection || null,
+        projectSlug: parsed.data.project,
+        status: "draft",
+      });
+    }
+
+    revalidatePath("/", "layout");
+    return { ok: true, redirectTo: "/dashboard" };
+  } catch (error) {
+    console.error("saveDraftAction failed:", error);
+    return { ok: false, error: "Failed to save draft. Please try again." };
+  }
 });
 
 export const publishAction = ownerAction(async function publishAction(
   input: PostFormInput,
   originalSlug?: string,
   originalLocation?: EntryLocation
-): Promise<void> {
+): Promise<ActionResult> {
   void originalLocation;
-  if (!input.collection) {
-    throw new Error("A Collection is required to publish.");
+  const parsed = PublishPostInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: getFirstZodError(parsed.error) };
   }
 
-  if (originalSlug) {
-    const slug = assertValidSlug(originalSlug);
-    const updated = await publishPost(slug, {
-      title: input.title,
-      excerpt: input.excerpt,
-      date: input.date,
-      tags: input.tags,
-      content: input.content,
-      collectionSlug: input.collection,
-      projectSlug: input.project ?? null,
-      status: "published",
-    });
-    if (!updated) {
-      throw new Error("Entry not found.");
+  let validOriginalSlug: string | undefined;
+  if (originalSlug !== undefined) {
+    const slugResult = SlugSchema.safeParse(originalSlug);
+    if (!slugResult.success) {
+      return { ok: false, error: getFirstZodError(slugResult.error) };
     }
-  } else {
-    await createPost({
-      title: input.title,
-      excerpt: input.excerpt,
-      date: input.date,
-      tags: input.tags,
-      content: input.content,
-      collectionSlug: input.collection,
-      projectSlug: input.project ?? null,
-      status: "published",
-    });
+    validOriginalSlug = slugResult.data;
   }
 
-  revalidatePath("/", "layout");
-  redirect("/dashboard");
+  try {
+    if (validOriginalSlug) {
+      const updated = await publishPost(validOriginalSlug, {
+        title: parsed.data.title,
+        excerpt: parsed.data.excerpt,
+        date: parsed.data.date,
+        tags: parsed.data.tags,
+        content: parsed.data.content,
+        collectionSlug: parsed.data.collection,
+        projectSlug: parsed.data.project,
+        status: "published",
+      });
+      if (!updated) {
+        return { ok: false, error: "Entry not found." };
+      }
+    } else {
+      await createPost({
+        title: parsed.data.title,
+        excerpt: parsed.data.excerpt,
+        date: parsed.data.date,
+        tags: parsed.data.tags,
+        content: parsed.data.content,
+        collectionSlug: parsed.data.collection,
+        projectSlug: parsed.data.project,
+        status: "published",
+      });
+    }
+
+    revalidatePath("/", "layout");
+    return { ok: true, redirectTo: "/dashboard" };
+  } catch (error) {
+    console.error("publishAction failed:", error);
+    return {
+      ok: false,
+      error: "Failed to publish journal entry. Please try again.",
+    };
+  }
 });
 
 export const updatePublishedAction = ownerAction(
   async function updatePublishedAction(
     input: PostFormInput,
     originalSlug: string
-  ): Promise<void> {
-    if (!input.collection) {
-      throw new Error("A Collection is required to publish.");
+  ): Promise<ActionResult> {
+    const parsed = PublishPostInputSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: getFirstZodError(parsed.error) };
     }
 
-    const slug = assertValidSlug(originalSlug);
-    const updated = await updatePost(slug, {
-      title: input.title,
-      excerpt: input.excerpt,
-      date: input.date,
-      tags: input.tags,
-      content: input.content,
-      collectionSlug: input.collection,
-      projectSlug: input.project ?? null,
-      status: "published",
-    });
-    if (!updated) {
-      throw new Error("Entry not found.");
+    const slugResult = SlugSchema.safeParse(originalSlug);
+    if (!slugResult.success) {
+      return { ok: false, error: getFirstZodError(slugResult.error) };
     }
 
-    revalidatePath("/", "layout");
-    redirect("/dashboard");
+    try {
+      const updated = await updatePost(slugResult.data, {
+        title: parsed.data.title,
+        excerpt: parsed.data.excerpt,
+        date: parsed.data.date,
+        tags: parsed.data.tags,
+        content: parsed.data.content,
+        collectionSlug: parsed.data.collection,
+        projectSlug: parsed.data.project,
+        status: "published",
+      });
+      if (!updated) {
+        return { ok: false, error: "Entry not found." };
+      }
+
+      revalidatePath("/", "layout");
+      return { ok: true, redirectTo: "/dashboard" };
+    } catch (error) {
+      console.error("updatePublishedAction failed:", error);
+      return {
+        ok: false,
+        error: "Failed to update journal entry. Please try again.",
+      };
+    }
   }
 );
 
 export const unpublishAction = ownerAction(async function unpublishAction(
   slug: string
-): Promise<void> {
-  const safeSlug = assertValidSlug(slug);
-  const updated = await unpublishPost(safeSlug);
-  if (!updated) {
-    throw new Error("Entry not found.");
+): Promise<ActionResult> {
+  const slugResult = SlugSchema.safeParse(slug);
+  if (!slugResult.success) {
+    return { ok: false, error: getFirstZodError(slugResult.error) };
   }
 
-  revalidatePath("/", "layout");
-  redirect("/dashboard");
+  try {
+    const updated = await unpublishPost(slugResult.data);
+    if (!updated) {
+      return { ok: false, error: "Entry not found." };
+    }
+
+    revalidatePath("/", "layout");
+    return { ok: true, redirectTo: "/dashboard" };
+  } catch (error) {
+    console.error("unpublishAction failed:", error);
+    return {
+      ok: false,
+      error: "Failed to unpublish entry. Please try again.",
+    };
+  }
 });
 
 export const deleteEntryAction = ownerAction(async function deleteEntryAction(
   slug: string,
   location: EntryLocation
-): Promise<void> {
+): Promise<ActionResult> {
   void location;
-  const safeSlug = assertValidSlug(slug);
-  await deletePost(safeSlug);
+  const slugResult = SlugSchema.safeParse(slug);
+  if (!slugResult.success) {
+    return { ok: false, error: getFirstZodError(slugResult.error) };
+  }
 
-  revalidatePath("/", "layout");
-  redirect("/dashboard");
+  try {
+    const deleted = await deletePost(slugResult.data);
+    if (!deleted) {
+      return { ok: false, error: "Entry not found." };
+    }
+
+    revalidatePath("/", "layout");
+    return { ok: true, redirectTo: "/dashboard" };
+  } catch (error) {
+    console.error("deleteEntryAction failed:", error);
+    return { ok: false, error: "Failed to delete entry. Please try again." };
+  }
 });

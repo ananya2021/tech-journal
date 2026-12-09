@@ -52,19 +52,23 @@ export function NewProjectDialog({ prefill }: { prefill?: ProjectPrefill }) {
       .filter(Boolean);
 
     startTransition(async () => {
-      const result = await createProjectAction({
-        title: title.trim(),
-        description: description.trim(),
-        status,
-        techStack,
-      });
-      if ("ok" in result && !result.ok) {
-        setError(result.error);
-        return;
+      try {
+        const result = await createProjectAction({
+          title: title.trim(),
+          description: description.trim(),
+          status,
+          techStack,
+        });
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        resetForm();
+        setOpen(false);
+        router.refresh();
+      } catch {
+        setError("Failed to create project. Please try again.");
       }
-      resetForm();
-      setOpen(false);
-      router.refresh();
     });
   }
 

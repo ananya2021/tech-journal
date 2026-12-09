@@ -10,6 +10,7 @@ import { Section } from "@/components/ui/section";
 import { PostHeader } from "@/components/journal/post-header";
 import { Breadcrumbs } from "@/components/journal/breadcrumbs";
 import { RelatedJournals } from "@/components/journal/related-journals";
+import { isExternalHref, safeHref } from "@/lib/safe-href";
 import { compileMdx } from "@/lib/mdx";
 import {
   getPostBySlug,
@@ -64,14 +65,24 @@ const mdxComponents = {
   del: (props: ComponentProps<"del">) => (
     <del className="text-muted-foreground line-through" {...props} />
   ),
-  a: (props: ComponentProps<"a">) => (
-    <a
-      className="font-medium text-foreground underline decoration-accent-lavender decoration-2 underline-offset-4 transition-colors duration-300 hover:text-accent-lavender"
-      target={props.href?.startsWith("http") ? "_blank" : undefined}
-      rel={props.href?.startsWith("http") ? "noopener noreferrer" : undefined}
-      {...props}
-    />
-  ),
+  a: ({ href, children, ...props }: ComponentProps<"a">) => {
+    const cleanHref = safeHref(href);
+    if (!cleanHref) {
+      return <span className="text-foreground/80">{children}</span>;
+    }
+    const external = isExternalHref(cleanHref);
+    return (
+      <a
+        {...props}
+        href={cleanHref}
+        className="font-medium text-foreground underline decoration-accent-lavender decoration-2 underline-offset-4 transition-colors duration-300 hover:text-accent-lavender"
+        target={external ? "_blank" : undefined}
+        rel={external ? "noopener noreferrer" : undefined}
+      >
+        {children}
+      </a>
+    );
+  },
   blockquote: (props: ComponentProps<"blockquote">) => (
     <blockquote
       className="my-8 border-l-2 border-accent-lavender/60 pl-6 font-serif text-xl italic text-foreground/80"

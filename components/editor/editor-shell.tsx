@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { TagInput } from "@/components/editor/tag-input";
@@ -43,6 +44,7 @@ export function EditorShell({
   projects: ProjectDefinition[];
   prefill?: JournalPrefill;
 }) {
+  const router = useRouter();
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
   const [title, setTitle] = React.useState(entry?.title ?? prefill?.title ?? "");
@@ -109,12 +111,19 @@ export function EditorShell({
     if (!input) return;
 
     startTransition(async () => {
-      const result = await saveDraftAction(
-        input,
-        isEditingDraft ? entry!.slug : undefined
-      );
-      if (result && !result.ok) {
-        setError(result.error);
+      try {
+        const result = await saveDraftAction(
+          input,
+          isEditingDraft ? entry!.slug : undefined
+        );
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        router.push(result.redirectTo ?? "/dashboard");
+        router.refresh();
+      } catch {
+        setError("A network or server error occurred while saving your draft. Your text is preserved.");
       }
     });
   }
@@ -124,12 +133,19 @@ export function EditorShell({
     if (!input) return;
 
     startTransition(async () => {
-      const result =
-        isEditingPublished && entry
-          ? await updatePublishedAction(input, entry.slug)
-          : await publishAction(input, entry?.slug, entry?.location);
-      if (result && !result.ok) {
-        setError(result.error);
+      try {
+        const result =
+          isEditingPublished && entry
+            ? await updatePublishedAction(input, entry.slug)
+            : await publishAction(input, entry?.slug, entry?.location);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        router.push(result.redirectTo ?? "/dashboard");
+        router.refresh();
+      } catch {
+        setError("A network or server error occurred while publishing. Your text is preserved.");
       }
     });
   }
@@ -137,9 +153,16 @@ export function EditorShell({
   function handleDelete() {
     if (!entry) return;
     startTransition(async () => {
-      const result = await deleteEntryAction(entry.slug, entry.location);
-      if (result && !result.ok) {
-        setError(result.error);
+      try {
+        const result = await deleteEntryAction(entry.slug, entry.location);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        router.push(result.redirectTo ?? "/dashboard");
+        router.refresh();
+      } catch {
+        setError("Failed to delete entry due to a network or server error.");
       }
     });
   }
@@ -147,9 +170,16 @@ export function EditorShell({
   function handleUnpublish() {
     if (!entry) return;
     startTransition(async () => {
-      const result = await unpublishAction(entry.slug);
-      if (result && !result.ok) {
-        setError(result.error);
+      try {
+        const result = await unpublishAction(entry.slug);
+        if (!result.ok) {
+          setError(result.error);
+          return;
+        }
+        router.push(result.redirectTo ?? "/dashboard");
+        router.refresh();
+      } catch {
+        setError("Failed to unpublish entry due to a network or server error.");
       }
     });
   }

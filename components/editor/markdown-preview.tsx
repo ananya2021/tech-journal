@@ -4,6 +4,8 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Components } from "react-markdown";
 
+import { isExternalHref, safeHref } from "@/lib/safe-href";
+
 const previewComponents: Components = {
   h1: (props) => (
     <h1 className="mb-5 mt-0 font-serif text-4xl text-foreground" {...props} />
@@ -40,14 +42,24 @@ const previewComponents: Components = {
   del: (props) => (
     <del className="text-muted-foreground line-through" {...props} />
   ),
-  a: (props) => (
-    <a
-      className="font-medium text-foreground underline decoration-accent-lavender decoration-2 underline-offset-4 transition-colors duration-300 hover:text-accent-lavender"
-      target={props.href?.startsWith("http") ? "_blank" : undefined}
-      rel={props.href?.startsWith("http") ? "noopener noreferrer" : undefined}
-      {...props}
-    />
-  ),
+  a: ({ href, children, ...props }) => {
+    const cleanHref = safeHref(href);
+    if (!cleanHref) {
+      return <span className="text-foreground/80">{children}</span>;
+    }
+    const external = isExternalHref(cleanHref);
+    return (
+      <a
+        {...props}
+        href={cleanHref}
+        className="font-medium text-foreground underline decoration-accent-lavender decoration-2 underline-offset-4 transition-colors duration-300 hover:text-accent-lavender"
+        target={external ? "_blank" : undefined}
+        rel={external ? "noopener noreferrer" : undefined}
+      >
+        {children}
+      </a>
+    );
+  },
   blockquote: (props) => (
     <blockquote
       className="my-8 border-l-2 border-accent-lavender/60 pl-6 font-serif text-xl italic text-foreground/80"

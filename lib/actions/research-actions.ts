@@ -1,56 +1,98 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
-import { ownerAction } from "@/lib/auth/owner-action";
+import { ownerAction, type ActionResult } from "@/lib/auth/owner-action";
 import {
   createResearchNote,
   deleteResearchNote,
   toggleResearchCompletion,
   updateResearchNote,
 } from "@/lib/db/research";
+import {
+  getFirstZodError,
+  ResearchInputSchema,
+  SlugSchema,
+} from "@/lib/validation";
 import type { ResearchFormInput } from "@/types/research";
-
-const SAFE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-function assertValidSlug(slug: string): string {
-  const trimmed = slug.trim();
-  if (!trimmed || trimmed.length > 120 || !SAFE_SLUG_RE.test(trimmed)) {
-    throw new Error("Invalid research note slug.");
-  }
-  return trimmed;
-}
 
 export const saveResearchAction = ownerAction(async function saveResearchAction(
   input: ResearchFormInput,
   originalSlug?: string
-): Promise<void> {
-  if (originalSlug) {
-    const slug = assertValidSlug(originalSlug);
-    await updateResearchNote(slug, { ...input, draft: true });
-  } else {
-    await createResearchNote({ ...input, draft: true });
+): Promise<ActionResult> {
+  const parsed = ResearchInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: getFirstZodError(parsed.error) };
   }
 
-  revalidatePath("/", "layout");
-  redirect("/research");
+  let validOriginalSlug: string | undefined;
+  if (originalSlug !== undefined) {
+    const slugResult = SlugSchema.safeParse(originalSlug);
+    if (!slugResult.success) {
+      return { ok: false, error: getFirstZodError(slugResult.error) };
+    }
+    validOriginalSlug = slugResult.data;
+  }
+
+  try {
+    if (validOriginalSlug) {
+      const updated = await updateResearchNote(validOriginalSlug, {
+        ...parsed.data,
+        draft: true,
+      });
+      if (!updated) {
+        return { ok: false, error: "Research note not found." };
+      }
+    } else {
+      await createResearchNote({ ...parsed.data, draft: true });
+    }
+
+    revalidatePath("/", "layout");
+    return { ok: true, redirectTo: "/research" };
+  } catch (error) {
+    console.error("saveResearchAction failed:", error);
+    return { ok: false, error: "Failed to save research draft." };
+  }
 });
 
 export const publishResearchAction = ownerAction(
   async function publishResearchAction(
     input: ResearchFormInput,
     originalSlug?: string
-  ): Promise<void> {
-    if (originalSlug) {
-      const slug = assertValidSlug(originalSlug);
-      await updateResearchNote(slug, { ...input, draft: false });
-    } else {
-      await createResearchNote({ ...input, draft: false });
+  ): Promise<ActionResult> {
+    const parsed = ResearchInputSchema.safeParse(input);
+    if (!parsed.success) {
+      return { ok: false, error: getFirstZodError(parsed.error) };
     }
 
-    revalidatePath("/", "layout");
-    redirect("/research");
+    let validOriginalSlug: string | undefined;
+    if (originalSlug !== undefined) {
+      const slugResult = SlugSchema.safeParse(originalSlug);
+      if (!slugResult.success) {
+        return { ok: false, error: getFirstZodError(slugResult.error) };
+      }
+      validOriginalSlug = slugResult.data;
+    }
+
+    try {
+      if (validOriginalSlug) {
+        const updated = await updateResearchNote(validOriginalSlug, {
+          ...parsed.data,
+          draft: false,
+        });
+        if (!updated) {
+          return { ok: false, error: "Research note not found." };
+        }
+      } else {
+        await createResearchNote({ ...parsed.data, draft: false });
+      }
+
+      revalidatePath("/", "layout");
+      return { ok: true, redirectTo: "/research" };
+    } catch (error) {
+      console.error("publishResearchAction failed:", error);
+      return { ok: false, error: "Failed to publish research note." };
+    }
   }
 );
 
@@ -58,18 +100,48 @@ export const toggleResearchCompletionAction = ownerAction(
   async function toggleResearchCompletionAction(
     slug: string,
     completed: boolean
-  ): Promise<void> {
-    const safeSlug = assertValidSlug(slug);
-    await toggleResearchCompletion(safeSlug, completed);
-    revalidatePath("/", "layout");
+  ): Promise<ActionResult> {
+    const slugResult = SlugSchema.safeParse(slug);
+    if (!slugResult.success) {
+      return { ok: false, error: getFirstZodError(slugResult.error) };
+    }
+    if (typeof completed !== "boolean") {
+      return { ok: false, error: "Invalid completion state." };
+    }
+
+    try {
+      const updated = await toggleResearchCompletion(slugResult.data, completed);
+      if (!updated) {
+        return { ok: false, error: "Research note not found." };
+      }
+
+      revalidatePath("/", "layout");
+      return { ok: true };
+    } catch (error) {
+      console.error("toggleResearchCompletionAction failed:", error);
+      return { ok: false, error: "Failed to update completion status." };
+    }
   }
 );
 
 export const deleteResearchAction = ownerAction(
-  async function deleteResearchAction(slug: string): Promise<void> {
-    const safeSlug = assertValidSlug(slug);
-    await deleteResearchNote(safeSlug);
-    revalidatePath("/", "layout");
-    redirect("/research");
+  async function deleteResearchAction(slug: string): Promise<ActionResult> {
+    const slugResult = SlugSchema.safeParse(slug);
+    if (!slugResult.success) {
+      return { ok: false, error: getFirstZodError(slugResult.error) };
+    }
+
+    try {
+      const deleted = await deleteResearchNote(slugResult.data);
+      if (!deleted) {
+        return { ok: false, error: "Research note not found." };
+      }
+
+      revalidatePath("/", "layout");
+      return { ok: true, redirectTo: "/research" };
+    } catch (error) {
+      console.error("deleteResearchAction failed:", error);
+      return { ok: false, error: "Failed to delete research note." };
+    }
   }
 );

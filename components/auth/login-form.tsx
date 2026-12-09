@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { loginAction } from "@/lib/actions/auth-actions";
 
 export function LoginForm({ nextPath }: { nextPath: string }) {
+  const router = useRouter();
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [isPending, startTransition] = React.useTransition();
@@ -19,10 +21,17 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
     setError(null);
 
     startTransition(async () => {
-      const result = await loginAction({ password, next: nextPath });
-      if (result && !result.ok) {
-        setError(result.error);
-        setPassword("");
+      try {
+        const result = await loginAction({ password, next: nextPath });
+        if (!result.ok) {
+          setError(result.error);
+          setPassword("");
+          return;
+        }
+        router.push(result.redirectTo ?? "/dashboard");
+        router.refresh();
+      } catch {
+        setError("Unable to sign in right now. Please try again.");
       }
     });
   }
