@@ -26,21 +26,33 @@ function todayISODate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+export interface JournalPrefill {
+  title?: string;
+  excerpt?: string;
+  tags?: string[];
+}
+
 export function EditorShell({
   entry,
   collections,
   projects,
+  prefill,
 }: {
   entry?: Entry;
   collections: CollectionDefinition[];
   projects: ProjectDefinition[];
+  prefill?: JournalPrefill;
 }) {
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
-  const [title, setTitle] = React.useState(entry?.title ?? "");
-  const [excerpt, setExcerpt] = React.useState(entry?.excerpt ?? "");
+  const [title, setTitle] = React.useState(entry?.title ?? prefill?.title ?? "");
+  const [excerpt, setExcerpt] = React.useState(
+    entry?.excerpt ?? prefill?.excerpt ?? ""
+  );
   const [date, setDate] = React.useState(entry?.date ?? todayISODate());
-  const [tags, setTags] = React.useState<string[]>(entry?.tags ?? []);
+  const [tags, setTags] = React.useState<string[]>(
+    entry?.tags ?? prefill?.tags ?? []
+  );
   const [content, setContent] = React.useState(entry?.content ?? "");
   const [collection, setCollection] = React.useState(entry?.collection ?? "");
   const [project, setProject] = React.useState(entry?.project ?? "");
@@ -53,7 +65,9 @@ export function EditorShell({
     textareaRef.current?.focus();
   }, []);
 
-  const slugPreview = slugify(title) || "untitled-entry";
+  const slugPreview = entry
+    ? entry.slug
+    : slugify(title) || "untitled-entry";
   const isEditingPublished = entry?.location === "journal";
   const isEditingDraft = entry?.location === "drafts";
 
@@ -158,7 +172,12 @@ export function EditorShell({
             className="w-full border-none bg-transparent font-serif text-4xl text-foreground placeholder:text-muted-foreground/50 focus:outline-none sm:text-5xl"
           />
           <p className="font-mono text-xs text-muted-foreground">
-            /journal/{slugPreview}
+            /journal/{slugPreview}{" "}
+            <span className="font-sans text-muted-foreground/75">
+              {entry
+                ? "(fixed URL slug — does not change on title edit)"
+                : "(will be generated from title on first save)"}
+            </span>
           </p>
         </div>
 

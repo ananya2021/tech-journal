@@ -13,7 +13,10 @@ import {
 } from "@/components/ui/card";
 import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { TechStackList } from "@/components/projects/tech-stack-list";
-import { NewProjectDialog } from "@/components/projects/new-project-dialog";
+import {
+  NewProjectDialog,
+  type ProjectPrefill,
+} from "@/components/projects/new-project-dialog";
 import { getOwnerSession } from "@/lib/auth/session";
 import { getAllProjects } from "@/lib/projects";
 
@@ -24,12 +27,47 @@ export const metadata: Metadata = {
   description: "Things I've worked on and things I'm building.",
 };
 
-export default async function ProjectsPage() {
-  const [projects, session] = await Promise.all([
+interface ProjectsPageProps {
+  searchParams: Promise<{
+    prefillTitle?: string;
+    prefillDescription?: string;
+    prefillTags?: string;
+  }>;
+}
+
+function buildProjectPrefill(params: {
+  prefillTitle?: string;
+  prefillDescription?: string;
+  prefillTags?: string;
+}): ProjectPrefill | undefined {
+  const title = params.prefillTitle?.trim().slice(0, 200);
+  const description = params.prefillDescription?.trim().slice(0, 500);
+  const techStack = params.prefillTags
+    ?.split(",")
+    .map((t) => t.trim().slice(0, 40))
+    .filter(Boolean)
+    .slice(0, 10)
+    .join(", ");
+
+  if (!title && !description && !techStack) {
+    return undefined;
+  }
+
+  return {
+    title: title || undefined,
+    description: description || undefined,
+    techStack: techStack || undefined,
+  };
+}
+
+export default async function ProjectsPage({ searchParams }: ProjectsPageProps) {
+  const [projects, session, resolvedParams] = await Promise.all([
     getAllProjects(),
     getOwnerSession(),
+    searchParams,
   ]);
   const isOwner = Boolean(session);
+  const prefill = isOwner ? buildProjectPrefill(resolvedParams) : undefined;
 
   return (
     <PageWrapper>
@@ -48,7 +86,7 @@ export default async function ProjectsPage() {
                 along the way.
               </p>
             </div>
-            {isOwner && <NewProjectDialog />}
+            {isOwner && <NewProjectDialog prefill={prefill} />}
           </div>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

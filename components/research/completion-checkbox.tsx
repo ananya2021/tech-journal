@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 
 import { toggleResearchCompletionAction } from "@/lib/actions/research-actions";
@@ -13,20 +14,25 @@ export function CompletionCheckbox({
   slug: string;
   completed: boolean;
 }) {
+  const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
-  const [optimisticCompleted, setOptimisticCompleted] = React.useState(completed);
+  const [pendingValue, setPendingValue] = React.useState<boolean | null>(null);
+
+  const displayedCompleted =
+    isPending && pendingValue !== null ? pendingValue : completed;
 
   function handleToggle(event: React.MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
-    const prev = optimisticCompleted;
-    const next = !prev;
-    setOptimisticCompleted(next);
+    const next = !displayedCompleted;
+    setPendingValue(next);
     startTransition(async () => {
       const result = await toggleResearchCompletionAction(slug, next);
       if (result && !result.ok) {
-        setOptimisticCompleted(prev);
+        setPendingValue(null);
+        return;
       }
+      router.refresh();
     });
   }
 
@@ -35,11 +41,11 @@ export function CompletionCheckbox({
       type="button"
       onClick={handleToggle}
       disabled={isPending}
-      aria-label={optimisticCompleted ? "Mark as not started" : "Mark as completed"}
-      aria-pressed={optimisticCompleted}
+      aria-label={displayedCompleted ? "Mark as not started" : "Mark as completed"}
+      aria-pressed={displayedCompleted}
       className={cn(
         "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border transition-colors duration-300",
-        optimisticCompleted
+        displayedCompleted
           ? "border-accent-sage bg-accent-sage/60 text-foreground"
           : "border-border bg-surface text-transparent hover:border-foreground/30"
       )}

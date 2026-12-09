@@ -268,6 +268,10 @@ async function main(): Promise<void> {
     const completedNote = await toggleResearchCompletion(draftNote.slug, true);
     assert.equal(completedNote?.completed, true);
     assert.equal(completedNote?.status, "completed");
+
+    const uncompletedNote = await toggleResearchCompletion(draftNote.slug, false);
+    assert.equal(uncompletedNote?.completed, false);
+    assert.equal(uncompletedNote?.status, "researching");
     console.log(
       "PASS: research create, draft filtering, duplicate-slug retry, update, completion toggle"
     );

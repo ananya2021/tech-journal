@@ -179,7 +179,8 @@ export async function toggleResearchCompletion(
 
   const resolvedStatus: ResearchStatus = completed
     ? "completed"
-    : nextStatus ?? existing.status ?? "idea";
+    : nextStatus ??
+      (existing.status === "completed" ? "researching" : existing.status);
 
   const [updated] = await db
     .update(researchNotes)

@@ -90,14 +90,14 @@ export async function getAllCollectionMetas(): Promise<CollectionMeta[]> {
               ? post
               : latest
           ).updatedAt
-        : new Date().toISOString();
+        : null;
 
     return {
       slug: collection.slug,
       name: collection.name,
       description: collection.description,
+      icon: collection.icon ?? null,
       journalCount: journals.length,
-      progress: journals.length > 0 ? 100 : 0,
       estimatedReadingTime,
       lastUpdated,
     };

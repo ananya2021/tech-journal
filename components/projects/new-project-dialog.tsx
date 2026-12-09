@@ -10,13 +10,19 @@ import { createProjectAction } from "@/lib/actions/taxonomy-actions";
 import { cn } from "@/lib/utils";
 import type { ProjectStatus } from "@/types/project";
 
-export function NewProjectDialog() {
+export interface ProjectPrefill {
+  title?: string;
+  description?: string;
+  techStack?: string;
+}
+
+export function NewProjectDialog({ prefill }: { prefill?: ProjectPrefill }) {
   const router = useRouter();
-  const [open, setOpen] = React.useState(false);
-  const [title, setTitle] = React.useState("");
-  const [description, setDescription] = React.useState("");
+  const [open, setOpen] = React.useState(Boolean(prefill?.title || prefill?.description));
+  const [title, setTitle] = React.useState(prefill?.title ?? "");
+  const [description, setDescription] = React.useState(prefill?.description ?? "");
   const [status, setStatus] = React.useState<ProjectStatus>("ongoing");
-  const [techStackInput, setTechStackInput] = React.useState("");
+  const [techStackInput, setTechStackInput] = React.useState(prefill?.techStack ?? "");
   const [isPending, startTransition] = React.useTransition();
   const [error, setError] = React.useState<string | null>(null);
 
