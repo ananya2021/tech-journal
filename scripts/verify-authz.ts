@@ -3,7 +3,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { createHash, randomBytes, scryptSync } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 
 if (fs.existsSync(".env.local")) {
   process.loadEnvFile(".env.local");
@@ -131,11 +131,6 @@ async function main(): Promise<void> {
   const port = 3199;
   const baseUrl = `http://localhost:${port}`;
 
-  const colsBackupPath = path.join(process.cwd(), "content/meta/collections.json");
-  const projBackupPath = path.join(process.cwd(), "content/meta/projects.json");
-  const colsBackup = fs.readFileSync(colsBackupPath, "utf8");
-  const projBackup = fs.readFileSync(projBackupPath, "utf8");
-
   const prefix = `authz-test-${Date.now()}`;
   const blockedIp = `198.51.100.${Math.floor(Math.random() * 200) + 10}`;
   const loginIp = `203.0.113.${Math.floor(Math.random() * 200) + 10}`;
@@ -218,6 +213,11 @@ async function main(): Promise<void> {
         ],
       },
       {
+        label: "unpublishAction",
+        action: getAction("lib/actions/post-actions.ts", "unpublishAction"),
+        args: ["welcome"],
+      },
+      {
         label: "deleteEntryAction",
         action: getAction("lib/actions/post-actions.ts", "deleteEntryAction"),
         args: ["welcome", "journal"],
@@ -282,7 +282,7 @@ async function main(): Promise<void> {
       },
     ];
 
-    // TEST 1: All 10 mutating Server Actions reject unauthenticated requests
+    // TEST 1: All 11 mutating Server Actions reject unauthenticated requests
     for (const item of mutatingCalls) {
       const res = await callServerAction(baseUrl, item.action, item.args);
       assert.ok(
@@ -290,9 +290,7 @@ async function main(): Promise<void> {
         `Expected Unauthorized for ${item.label}, got status=${res.status} body=${res.text}`
       );
     }
-    assert.equal(fs.existsSync(`content/journal/${prefix}-unauth-post.mdx`), false);
-    assert.equal(fs.existsSync(`content/drafts/${prefix}-unauth-draft.mdx`), false);
-    console.log("PASS Test 1: All 10 mutating Server Actions reject unauthenticated POSTs");
+    console.log("PASS Test 1: All 11 mutating Server Actions reject unauthenticated POSTs");
 
     // TEST 2: Wrong password generic error + 5-attempt lockout + hashed IP check
     const loginAct = getAction("lib/actions/auth-actions.ts", "loginAction");
@@ -366,6 +364,19 @@ async function main(): Promise<void> {
     assert.ok(!postDraft.text.includes("Unauthorized"));
 
     const draftSlug = `${prefix}-entry`;
+    const draftPageAnon = await fetch(`${baseUrl}/journal/${draftSlug}`);
+    assert.equal(
+      draftPageAnon.status,
+      404,
+      `Expected HTTP 404 for anonymous draft GET, got ${draftPageAnon.status}`
+    );
+    const anonDashBefore = await (await fetch(`${baseUrl}/dashboard`)).text();
+    assert.equal(
+      anonDashBefore.includes(`${prefix} Entry`),
+      false,
+      "Anonymous /dashboard must not expose draft title"
+    );
+
     const postPublish = await callServerAction(
       baseUrl,
       getAction("lib/actions/post-actions.ts", "publishAction"),
@@ -386,6 +397,13 @@ async function main(): Promise<void> {
     );
     assert.ok(!postPublish.text.includes("Unauthorized"));
 
+    const pubPageAnon = await fetch(`${baseUrl}/journal/${draftSlug}`);
+    assert.equal(
+      pubPageAnon.status,
+      200,
+      `Expected HTTP 200 after publish without redeploy, got ${pubPageAnon.status}`
+    );
+
     const postUpdate = await callServerAction(
       baseUrl,
       getAction("lib/actions/post-actions.ts", "updatePublishedAction"),
@@ -404,11 +422,31 @@ async function main(): Promise<void> {
       { cookie: authCookie }
     );
     assert.ok(!postUpdate.text.includes("Unauthorized"));
+    const updatedSlugRes = await fetch(`${baseUrl}/journal/${draftSlug}`);
+    assert.equal(
+      updatedSlugRes.status,
+      200,
+      "Original URL slug must remain valid after title edit"
+    );
+
+    const postUnpublish = await callServerAction(
+      baseUrl,
+      getAction("lib/actions/post-actions.ts", "unpublishAction"),
+      [draftSlug],
+      { cookie: authCookie }
+    );
+    assert.ok(!postUnpublish.text.includes("Unauthorized"));
+    const unpubPageAnon = await fetch(`${baseUrl}/journal/${draftSlug}`);
+    assert.equal(
+      unpubPageAnon.status,
+      404,
+      `Expected HTTP 404 immediately after unpublish, got ${unpubPageAnon.status}`
+    );
 
     const postDelete = await callServerAction(
       baseUrl,
       getAction("lib/actions/post-actions.ts", "deleteEntryAction"),
-      [draftSlug, "journal"],
+      [draftSlug, "drafts"],
       { cookie: authCookie }
     );
     assert.ok(!postDelete.text.includes("Unauthorized"));
@@ -431,6 +469,19 @@ async function main(): Promise<void> {
     assert.ok(!resDraft.text.includes("Unauthorized"));
 
     const resSlug = `${prefix}-idea`;
+    const draftResearchAnon = await fetch(`${baseUrl}/research/${resSlug}`);
+    assert.equal(
+      draftResearchAnon.status,
+      404,
+      `Expected HTTP 404 for draft research note, got ${draftResearchAnon.status}`
+    );
+    const anonResearchList = await (await fetch(`${baseUrl}/research`)).text();
+    assert.equal(
+      anonResearchList.includes(`${prefix} Idea`),
+      false,
+      "Anonymous /research must not list draft notes"
+    );
+
     const resPub = await callServerAction(
       baseUrl,
       getAction("lib/actions/research-actions.ts", "publishResearchAction"),
@@ -491,6 +542,49 @@ async function main(): Promise<void> {
     );
     assert.ok(!projRes.text.includes("Unauthorized") && projRes.text.includes(prefix));
 
+    // Concurrent same-title publishes should generate unique slugs via 23505 retry
+    const raceTitle = `${prefix} Race`;
+    const [race1, race2] = await Promise.all([
+      callServerAction(
+        baseUrl,
+        getAction("lib/actions/post-actions.ts", "publishAction"),
+        [
+          {
+            title: raceTitle,
+            excerpt: "Race 1",
+            date: "2026-12-09",
+            tags: ["Test"],
+            content: "Race body 1",
+            collection: "ai-engineering",
+            project: null,
+          },
+        ],
+        { cookie: authCookie }
+      ),
+      callServerAction(
+        baseUrl,
+        getAction("lib/actions/post-actions.ts", "publishAction"),
+        [
+          {
+            title: raceTitle,
+            excerpt: "Race 2",
+            date: "2026-12-09",
+            tags: ["Test"],
+            content: "Race body 2",
+            collection: "ai-engineering",
+            project: null,
+          },
+        ],
+        { cookie: authCookie }
+      ),
+    ]);
+    assert.ok(race1.text.includes('"ok":true') && race2.text.includes('"ok":true'));
+    const raceRows = await db
+      .select({ slug: posts.slug })
+      .from(posts)
+      .where(like(posts.slug, `${prefix}-race%`));
+    assert.equal(raceRows.length, 2, "Expected 2 distinct posts from concurrent publish");
+
     // Verify invalid slugs are rejected even for authenticated owner
     for (const badSlug of ["../x", "a/b", "a".repeat(150)]) {
       const badDel = await callServerAction(
@@ -504,7 +598,9 @@ async function main(): Promise<void> {
         `Expected bad slug "${badSlug.slice(0, 20)}" to be rejected, got: ${badDel.text}`
       );
     }
-    console.log("PASS Test 4: All 10 mutating Server Actions succeed when authenticated & reject invalid slugs");
+    console.log(
+      "PASS Test 4: All 11 mutating actions, draft privacy, unpublish 404, concurrent slug collision, & invalid slug checks"
+    );
 
     // TEST 5: Logout deletes DB session row and invalidates old cookie replay
     const rawToken = sessionToken.replace(/^tj_session=/, "");
@@ -573,23 +669,48 @@ async function main(): Promise<void> {
       );
     }
     console.log("PASS Test 6: Anonymous GET of all 4 owner routes redirects to /login");
-  } finally {
-    if (server) {
-      server.kill("SIGTERM");
+
+    // TEST 7: HTTP 404 on unknown slugs + no secrets in client JS bundle
+    for (const missingRoute of [
+      "/journal/nonexistent-slug-check",
+      "/collections/nonexistent-slug-check",
+      "/projects/nonexistent-slug-check",
+      "/research/nonexistent-slug-check",
+    ]) {
+      const missingRes = await fetch(`${baseUrl}${missingRoute}`);
+      assert.equal(
+        missingRes.status,
+        404,
+        `Expected HTTP 404 on ${missingRoute}, got ${missingRes.status}`
+      );
     }
-    // Restore filesystem backup if modified (Phase 4)
-    fs.writeFileSync(colsBackupPath, colsBackup, "utf8");
-    fs.writeFileSync(projBackupPath, projBackup, "utf8");
-    for (const dir of ["content/journal", "content/drafts", "content/research"]) {
-      if (fs.existsSync(dir)) {
-        for (const f of fs.readdirSync(dir)) {
-          if (f.startsWith(prefix)) {
-            fs.unlinkSync(path.join(dir, f));
+    const staticDir = path.join(process.cwd(), ".next/static");
+    const stack = [staticDir];
+    const forbiddenTerms = ["OWNER_PASSWORD_HASH", "DATABASE_URL", testPassword];
+    while (stack.length > 0) {
+      const current = stack.pop()!;
+      for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+        const full = path.join(current, entry.name);
+        if (entry.isDirectory()) {
+          stack.push(full);
+        } else if (entry.name.endsWith(".js")) {
+          const code = fs.readFileSync(full, "utf8");
+          for (const term of forbiddenTerms) {
+            assert.equal(
+              code.includes(term),
+              false,
+              `Secret term ${term} leaked into client bundle ${full}`
+            );
           }
         }
       }
     }
-    // Clean up any DB rows created during tests (Phase 4 + Phase 5+)
+    console.log("PASS Test 7: Real HTTP 404 on unknown slugs & zero secrets in .next/static");
+  } finally {
+    if (server) {
+      server.kill("SIGTERM");
+    }
+    // Clean up any DB rows created during tests
     const db = getDb();
     for (const ipHash of ipHashesToClean) {
       await db.delete(loginAttempts).where(eq(loginAttempts.ipHash, ipHash));
@@ -599,10 +720,10 @@ async function main(): Promise<void> {
       const tokenHash = createHash("sha256").update(rawToken, "utf8").digest("hex");
       await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
     }
-    await db.delete(posts).where(eq(posts.slug, `${prefix}-entry`));
-    await db.delete(researchNotes).where(eq(researchNotes.slug, `${prefix}-idea`));
-    await db.delete(collections).where(eq(collections.slug, `${prefix}-col`));
-    await db.delete(projects).where(eq(projects.slug, `${prefix}-proj`));
+    await db.delete(posts).where(like(posts.slug, `${prefix}%`));
+    await db.delete(researchNotes).where(like(researchNotes.slug, `${prefix}%`));
+    await db.delete(collections).where(like(collections.slug, `${prefix}%`));
+    await db.delete(projects).where(like(projects.slug, `${prefix}%`));
     console.log("PASS: cleaned up authz test state");
   }
 }
