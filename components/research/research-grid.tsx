@@ -8,7 +8,13 @@ import type { ResearchStatusFilter } from "@/components/research/research-filter
 import { EmptyState } from "@/components/journal/empty-state";
 import type { ResearchNoteMeta } from "@/types/research";
 
-export function ResearchGrid({ notes }: { notes: ResearchNoteMeta[] }) {
+export function ResearchGrid({
+  notes,
+  isOwner = false,
+}: {
+  notes: ResearchNoteMeta[];
+  isOwner?: boolean;
+}) {
   const [statusFilter, setStatusFilter] = React.useState<ResearchStatusFilter>("all");
   const [showCompleted, setShowCompleted] = React.useState(true);
 
@@ -37,7 +43,12 @@ export function ResearchGrid({ notes }: { notes: ResearchNoteMeta[] }) {
       ) : (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {sorted.map((note, index) => (
-            <ResearchCard key={note.slug} note={note} index={index} />
+            <ResearchCard
+              key={note.slug}
+              note={note}
+              index={index}
+              isOwner={isOwner}
+            />
           ))}
         </div>
       )}

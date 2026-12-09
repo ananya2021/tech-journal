@@ -1,82 +1,59 @@
 "use server";
 
-import fs from "fs";
-import path from "path";
-import matter from "gray-matter";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { slugify } from "@/lib/slug";
-import { getJournalDirectory, getDraftsDirectory, slugExists } from "@/lib/posts";
 import { ownerAction } from "@/lib/auth/owner-action";
+import {
+  createPost,
+  deletePost,
+  publishPost,
+  unpublishPost,
+  updatePost,
+} from "@/lib/db/posts";
 import type { PostFormInput } from "@/types/editor";
 import type { EntryLocation } from "@/types/post";
 
-function generateUniqueSlug(title: string): string {
-  const base = slugify(title) || "untitled-entry";
-  let candidate = base;
-  let suffix = 2;
+const SAFE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-  while (slugExists(candidate)) {
-    candidate = `${base}-${suffix}`;
-    suffix += 1;
+function assertValidSlug(slug: string): string {
+  const trimmed = slug.trim();
+  if (!trimmed || trimmed.length > 120 || !SAFE_SLUG_RE.test(trimmed)) {
+    throw new Error("Invalid entry slug.");
   }
-
-  return candidate;
-}
-
-function buildFileContents(
-  input: PostFormInput,
-  draft: boolean,
-  updatedAt: string
-): string {
-  const frontmatter = {
-    title: input.title.trim(),
-    date: input.date,
-    tags: input.tags,
-    excerpt: input.excerpt.trim(),
-    draft,
-    status: draft ? "draft" : "published",
-    collection: input.collection,
-    project: input.project ?? null,
-    updatedAt,
-  };
-
-  return matter.stringify(`${input.content.trim()}\n`, frontmatter);
-}
-
-function writeEntryFile(directory: string, slug: string, fileContents: string): void {
-  fs.mkdirSync(directory, { recursive: true });
-  fs.writeFileSync(path.join(directory, `${slug}.mdx`), fileContents, "utf-8");
-}
-
-function removeEntryFile(directory: string, slug: string): void {
-  const filePath = path.join(directory, `${slug}.mdx`);
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
-  }
-}
-
-function revalidateEverywhere(slug: string): void {
-  revalidatePath("/dashboard");
-  revalidatePath("/journal");
-  revalidatePath(`/journal/${slug}`);
-  revalidatePath("/collections");
-  revalidatePath("/collections/[slug]", "page");
-  revalidatePath("/projects");
-  revalidatePath("/projects/[slug]", "page");
+  return trimmed;
 }
 
 export const saveDraftAction = ownerAction(async function saveDraftAction(
   input: PostFormInput,
   originalSlug?: string
 ): Promise<void> {
-  const slug = originalSlug ?? generateUniqueSlug(input.title);
-  const now = new Date().toISOString();
-  const fileContents = buildFileContents(input, true, now);
+  if (originalSlug) {
+    const slug = assertValidSlug(originalSlug);
+    await updatePost(slug, {
+      title: input.title,
+      excerpt: input.excerpt,
+      date: input.date,
+      tags: input.tags,
+      content: input.content,
+      collectionSlug: input.collection || null,
+      projectSlug: input.project ?? null,
+      status: "draft",
+    });
+  } else {
+    await createPost({
+      title: input.title,
+      excerpt: input.excerpt,
+      date: input.date,
+      tags: input.tags,
+      content: input.content,
+      collectionSlug: input.collection || null,
+      projectSlug: input.project ?? null,
+      status: "draft",
+    });
+  }
 
-  writeEntryFile(getDraftsDirectory(), slug, fileContents);
-  revalidateEverywhere(slug);
+  revalidatePath("/", "layout");
   redirect("/dashboard");
 });
 
@@ -85,37 +62,82 @@ export const publishAction = ownerAction(async function publishAction(
   originalSlug?: string,
   originalLocation?: EntryLocation
 ): Promise<void> {
+  void originalLocation;
   if (!input.collection) {
     throw new Error("A Collection is required to publish.");
   }
 
-  const slug = originalSlug ?? generateUniqueSlug(input.title);
-  const now = new Date().toISOString();
-  const fileContents = buildFileContents(input, false, now);
-
-  writeEntryFile(getJournalDirectory(), slug, fileContents);
-
-  if (originalLocation === "drafts" && originalSlug) {
-    removeEntryFile(getDraftsDirectory(), originalSlug);
+  if (originalSlug) {
+    const slug = assertValidSlug(originalSlug);
+    const updated = await publishPost(slug, {
+      title: input.title,
+      excerpt: input.excerpt,
+      date: input.date,
+      tags: input.tags,
+      content: input.content,
+      collectionSlug: input.collection,
+      projectSlug: input.project ?? null,
+      status: "published",
+    });
+    if (!updated) {
+      throw new Error("Entry not found.");
+    }
+  } else {
+    await createPost({
+      title: input.title,
+      excerpt: input.excerpt,
+      date: input.date,
+      tags: input.tags,
+      content: input.content,
+      collectionSlug: input.collection,
+      projectSlug: input.project ?? null,
+      status: "published",
+    });
   }
 
-  revalidateEverywhere(slug);
+  revalidatePath("/", "layout");
   redirect("/dashboard");
 });
 
-export const updatePublishedAction = ownerAction(async function updatePublishedAction(
-  input: PostFormInput,
-  originalSlug: string
+export const updatePublishedAction = ownerAction(
+  async function updatePublishedAction(
+    input: PostFormInput,
+    originalSlug: string
+  ): Promise<void> {
+    if (!input.collection) {
+      throw new Error("A Collection is required to publish.");
+    }
+
+    const slug = assertValidSlug(originalSlug);
+    const updated = await updatePost(slug, {
+      title: input.title,
+      excerpt: input.excerpt,
+      date: input.date,
+      tags: input.tags,
+      content: input.content,
+      collectionSlug: input.collection,
+      projectSlug: input.project ?? null,
+      status: "published",
+    });
+    if (!updated) {
+      throw new Error("Entry not found.");
+    }
+
+    revalidatePath("/", "layout");
+    redirect("/dashboard");
+  }
+);
+
+export const unpublishAction = ownerAction(async function unpublishAction(
+  slug: string
 ): Promise<void> {
-  if (!input.collection) {
-    throw new Error("A Collection is required to publish.");
+  const safeSlug = assertValidSlug(slug);
+  const updated = await unpublishPost(safeSlug);
+  if (!updated) {
+    throw new Error("Entry not found.");
   }
 
-  const now = new Date().toISOString();
-  const fileContents = buildFileContents(input, false, now);
-
-  writeEntryFile(getJournalDirectory(), originalSlug, fileContents);
-  revalidateEverywhere(originalSlug);
+  revalidatePath("/", "layout");
   redirect("/dashboard");
 });
 
@@ -123,10 +145,10 @@ export const deleteEntryAction = ownerAction(async function deleteEntryAction(
   slug: string,
   location: EntryLocation
 ): Promise<void> {
-  const directory =
-    location === "journal" ? getJournalDirectory() : getDraftsDirectory();
+  void location;
+  const safeSlug = assertValidSlug(slug);
+  await deletePost(safeSlug);
 
-  removeEntryFile(directory, slug);
-  revalidateEverywhere(slug);
+  revalidatePath("/", "layout");
   redirect("/dashboard");
 });

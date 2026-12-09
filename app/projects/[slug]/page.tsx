@@ -8,21 +8,19 @@ import { Breadcrumbs } from "@/components/journal/breadcrumbs";
 import { ProjectHeader } from "@/components/projects/project-header";
 import { TechStackList } from "@/components/projects/tech-stack-list";
 import { PostGrid } from "@/components/journal/post-grid";
-import { getAllProjects, getProjectBySlug, getJournalsForProject } from "@/lib/projects";
+import { getProjectBySlug, getJournalsForProject } from "@/lib/projects";
+
+export const dynamic = "force-dynamic";
 
 interface ProjectPageProps {
   params: Promise<{ slug: string }>;
-}
-
-export function generateStaticParams() {
-  return getAllProjects().map((project) => ({ slug: project.slug }));
 }
 
 export async function generateMetadata({
   params,
 }: ProjectPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = await getProjectBySlug(slug);
 
   if (!project) {
     return { title: "Project Not Found" };
@@ -36,13 +34,13 @@ export async function generateMetadata({
 
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const { slug } = await params;
-  const project = getProjectBySlug(slug);
+  const project = await getProjectBySlug(slug);
 
   if (!project) {
     notFound();
   }
 
-  const journals = getJournalsForProject(slug);
+  const journals = await getJournalsForProject(slug);
 
   return (
     <PageWrapper>

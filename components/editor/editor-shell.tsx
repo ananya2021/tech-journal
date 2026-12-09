@@ -14,6 +14,7 @@ import {
   saveDraftAction,
   publishAction,
   updatePublishedAction,
+  unpublishAction,
   deleteEntryAction,
 } from "@/lib/actions/post-actions";
 import type { PostFormInput } from "@/types/editor";
@@ -123,6 +124,16 @@ export function EditorShell({
     if (!entry) return;
     startTransition(async () => {
       const result = await deleteEntryAction(entry.slug, entry.location);
+      if (result && !result.ok) {
+        setError(result.error);
+      }
+    });
+  }
+
+  function handleUnpublish() {
+    if (!entry) return;
+    startTransition(async () => {
+      const result = await unpublishAction(entry.slug);
       if (result && !result.ok) {
         setError(result.error);
       }
@@ -248,6 +259,16 @@ export function EditorShell({
           </div>
 
           <div className="flex items-center gap-3">
+            {isEditingPublished && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleUnpublish}
+                disabled={isPending}
+              >
+                Unpublish
+              </Button>
+            )}
             {isEditingDraft && (
               <Button
                 type="button"

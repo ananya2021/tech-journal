@@ -14,15 +14,22 @@ import {
 import { ProjectStatusBadge } from "@/components/projects/project-status-badge";
 import { TechStackList } from "@/components/projects/tech-stack-list";
 import { NewProjectDialog } from "@/components/projects/new-project-dialog";
+import { getOwnerSession } from "@/lib/auth/session";
 import { getAllProjects } from "@/lib/projects";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Projects",
   description: "Things I've worked on and things I'm building.",
 };
 
-export default function ProjectsPage() {
-  const projects = getAllProjects();
+export default async function ProjectsPage() {
+  const [projects, session] = await Promise.all([
+    getAllProjects(),
+    getOwnerSession(),
+  ]);
+  const isOwner = Boolean(session);
 
   return (
     <PageWrapper>
@@ -41,7 +48,7 @@ export default function ProjectsPage() {
                 along the way.
               </p>
             </div>
-            <NewProjectDialog />
+            {isOwner && <NewProjectDialog />}
           </div>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

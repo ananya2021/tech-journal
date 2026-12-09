@@ -8,23 +8,23 @@ import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { ResearchStatusBadge } from "@/components/research/research-status-badge";
 import { Tag } from "@/components/journal/tag";
+import { getOwnerSession } from "@/lib/auth/session";
 import { compileMdx } from "@/lib/mdx";
-import { getAllResearchNoteMetas, getResearchNoteBySlug } from "@/lib/research";
+import { getResearchNoteBySlug } from "@/lib/research";
 import { formatDate } from "@/lib/format";
+
+export const dynamic = "force-dynamic";
 
 interface ResearchNotePageProps {
   params: Promise<{ slug: string }>;
-}
-
-export function generateStaticParams() {
-  return getAllResearchNoteMetas().map((note) => ({ slug: note.slug }));
 }
 
 export async function generateMetadata({
   params,
 }: ResearchNotePageProps): Promise<Metadata> {
   const { slug } = await params;
-  const note = getResearchNoteBySlug(slug);
+  const isOwner = Boolean(await getOwnerSession());
+  const note = await getResearchNoteBySlug(slug, { includeDrafts: isOwner });
 
   if (!note) {
     return { title: "Research Note Not Found" };
@@ -38,7 +38,8 @@ export async function generateMetadata({
 
 export default async function ResearchNotePage({ params }: ResearchNotePageProps) {
   const { slug } = await params;
-  const note = getResearchNoteBySlug(slug);
+  const isOwner = Boolean(await getOwnerSession());
+  const note = await getResearchNoteBySlug(slug, { includeDrafts: isOwner });
 
   if (!note) {
     notFound();
@@ -59,18 +60,25 @@ export default async function ResearchNotePage({ params }: ResearchNotePageProps
                 <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
                 Back to Research
               </Link>
-              <Link
-                href={`/research/${slug}/edit`}
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors duration-300 hover:text-accent-lavender"
-              >
-                <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Edit
-              </Link>
+              {isOwner && (
+                <Link
+                  href={`/research/${slug}/edit`}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors duration-300 hover:text-accent-lavender"
+                >
+                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  Edit
+                </Link>
+              )}
             </div>
 
             <header className="mb-12 flex flex-col items-center text-center">
               <div className="mb-5 flex flex-wrap justify-center gap-2">
                 <ResearchStatusBadge status={note.status} />
+                {note.draft && (
+                  <span className="inline-flex items-center rounded-full bg-accent-peach/45 px-3 py-1 text-xs font-medium text-foreground/80">
+                    Draft
+                  </span>
+                )}
                 {note.tags.map((tag) => (
                   <Tag key={tag} label={tag} />
                 ))}

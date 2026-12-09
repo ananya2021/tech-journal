@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { History, FolderPlus, NotebookPen } from "lucide-react";
+import { Check, History, FolderPlus, NotebookPen } from "lucide-react";
 
 import {
   Card,
@@ -22,9 +22,11 @@ import type { ResearchNoteMeta } from "@/types/research";
 export function ResearchCard({
   note,
   index = 0,
+  isOwner = false,
 }: {
   note: ResearchNoteMeta;
   index?: number;
+  isOwner?: boolean;
 }) {
   const convertParams = new URLSearchParams({
     prefillTitle: note.title,
@@ -55,11 +57,27 @@ export function ResearchCard({
             <div className="mb-3 flex items-start justify-between gap-3">
               <div className="flex flex-wrap gap-2">
                 <ResearchStatusBadge status={note.status} />
+                {note.draft && (
+                  <span className="inline-flex items-center rounded-full bg-accent-peach/45 px-3 py-1 text-xs font-medium text-foreground/80">
+                    Draft
+                  </span>
+                )}
                 {note.tags.slice(0, 2).map((tag) => (
                   <Tag key={tag} label={tag} />
                 ))}
               </div>
-              <CompletionCheckbox slug={note.slug} completed={note.completed} />
+              {isOwner ? (
+                <CompletionCheckbox slug={note.slug} completed={note.completed} />
+              ) : (
+                note.completed && (
+                  <span
+                    aria-label="Completed"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-accent-sage bg-accent-sage/60 text-foreground"
+                  >
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+                  </span>
+                )
+              )}
             </div>
             <CardTitle
               className={cn(
@@ -82,22 +100,24 @@ export function ResearchCard({
           </span>
         </CardContent>
 
-        <CardFooter className="flex flex-wrap gap-4 pt-0">
-          <Link
-            href={`/dashboard/new?${convertParams}`}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors duration-300 hover:text-foreground"
-          >
-            <NotebookPen className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Convert to Journal
-          </Link>
-          <Link
-            href={`/projects?${convertParams}`}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors duration-300 hover:text-foreground"
-          >
-            <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Convert to Project
-          </Link>
-        </CardFooter>
+        {isOwner && (
+          <CardFooter className="flex flex-wrap gap-4 pt-0">
+            <Link
+              href={`/dashboard/new?${convertParams}`}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors duration-300 hover:text-foreground"
+            >
+              <NotebookPen className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Convert to Journal
+            </Link>
+            <Link
+              href={`/projects?${convertParams}`}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors duration-300 hover:text-foreground"
+            >
+              <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Convert to Project
+            </Link>
+          </CardFooter>
+        )}
       </Card>
     </motion.div>
   );

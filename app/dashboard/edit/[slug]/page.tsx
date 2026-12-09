@@ -29,7 +29,7 @@ export async function generateMetadata({
   }
 
   const { slug } = await params;
-  const entry = getEntryBySlug(slug);
+  const entry = await getEntryBySlug(slug, { includeDrafts: true });
 
   return {
     title: entry ? `Edit — ${entry.title}` : "Edit Entry",
@@ -40,14 +40,16 @@ export async function generateMetadata({
 export default async function EditEntryPage({ params }: EditEntryPageProps) {
   const { slug } = await params;
   await requireOwner(`/dashboard/edit/${slug}`);
-  const entry = getEntryBySlug(slug);
+  const entry = await getEntryBySlug(slug, { includeDrafts: true });
 
   if (!entry) {
     notFound();
   }
 
-  const collections = getAllCollectionDefinitions();
-  const projects = getAllProjects();
+  const [collections, projects] = await Promise.all([
+    getAllCollectionDefinitions(),
+    getAllProjects(),
+  ]);
 
   return (
     <PageWrapper>

@@ -12,7 +12,6 @@ import { Breadcrumbs } from "@/components/journal/breadcrumbs";
 import { RelatedJournals } from "@/components/journal/related-journals";
 import { compileMdx } from "@/lib/mdx";
 import {
-  getAllPostMetas,
   getPostBySlug,
   getAdjacentPosts,
 } from "@/lib/posts";
@@ -20,6 +19,8 @@ import {
   getCollectionDefinition,
   getCollectionAdjacency,
 } from "@/lib/collections";
+
+export const dynamic = "force-dynamic";
 
 interface JournalPostPageProps {
   params: Promise<{ slug: string }>;
@@ -118,15 +119,11 @@ const mdxComponents = {
   ),
 };
 
-export function generateStaticParams() {
-  return getAllPostMetas().map((post) => ({ slug: post.slug }));
-}
-
 export async function generateMetadata({
   params,
 }: JournalPostPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const post = getPostBySlug(slug);
+  const post = await getPostBySlug(slug);
 
   if (!post) {
     return { title: "Entry Not Found" };
@@ -142,18 +139,22 @@ export default async function JournalPostPage({
   params,
 }: JournalPostPageProps) {
   const { slug } = await params;
-  const post = getPostBySlug(slug);
+  const post = await getPostBySlug(slug);
 
   if (!post) {
     notFound();
   }
 
-  const { previous, next } = getAdjacentPosts(slug);
-  const MDXContent = await compileMdx(post.content);
+  const [{ previous, next }, MDXContent, collectionDef, adjacency] =
+    await Promise.all([
+      getAdjacentPosts(slug),
+      compileMdx(post.content),
+      getCollectionDefinition(post.collection ?? ""),
+      getCollectionAdjacency(post.collection, slug),
+    ]);
 
-  const collectionDef = getCollectionDefinition(post.collection ?? "");
   const { previousInCollection, nextInCollection, moreFromCollection } =
-    getCollectionAdjacency(post.collection, slug);
+    adjacency;
 
   return (
     <PageWrapper>

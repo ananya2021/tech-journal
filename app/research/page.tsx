@@ -7,7 +7,10 @@ import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { Button } from "@/components/ui/button";
 import { ResearchGrid } from "@/components/research/research-grid";
+import { getOwnerSession } from "@/lib/auth/session";
 import { getAllResearchNoteMetas } from "@/lib/research";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Research",
@@ -15,8 +18,9 @@ export const metadata: Metadata = {
     "A place to collect unfinished ideas, interesting observations and future experiments.",
 };
 
-export default function ResearchPage() {
-  const notes = getAllResearchNoteMetas();
+export default async function ResearchPage() {
+  const isOwner = Boolean(await getOwnerSession());
+  const notes = await getAllResearchNoteMetas({ includeDrafts: isOwner });
 
   return (
     <PageWrapper>
@@ -35,15 +39,17 @@ export default function ResearchPage() {
                 and future experiments.
               </p>
             </div>
-            <Button size="lg" asChild>
-              <Link href="/research/new">
-                <Plus className="h-4 w-4" strokeWidth={1.75} />
-                New Research Note
-              </Link>
-            </Button>
+            {isOwner && (
+              <Button size="lg" asChild>
+                <Link href="/research/new">
+                  <Plus className="h-4 w-4" strokeWidth={1.75} />
+                  New Research Note
+                </Link>
+              </Button>
+            )}
           </div>
 
-          <ResearchGrid notes={notes} />
+          <ResearchGrid notes={notes} isOwner={isOwner} />
         </Container>
       </Section>
     </PageWrapper>

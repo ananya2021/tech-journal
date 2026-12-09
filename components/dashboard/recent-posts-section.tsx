@@ -1,7 +1,13 @@
 import { ManageablePostGrid } from "@/components/dashboard/manageable-post-grid";
 import type { PostMeta } from "@/types/post";
 
-export function RecentPostsSection({ posts }: { posts: PostMeta[] }) {
+export function RecentPostsSection({
+  posts,
+  isOwner = false,
+}: {
+  posts: PostMeta[];
+  isOwner?: boolean;
+}) {
   return (
     <section>
       <div className="mb-6 flex items-baseline justify-between">
@@ -11,7 +17,7 @@ export function RecentPostsSection({ posts }: { posts: PostMeta[] }) {
         </span>
       </div>
 
-      <ManageablePostGrid posts={posts} />
+      <ManageablePostGrid posts={posts} isOwner={isOwner} />
     </section>
   );
 }

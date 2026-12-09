@@ -18,8 +18,10 @@ export const metadata: Metadata = {
 
 export default async function NewEntryPage() {
   await requireOwner("/dashboard/new");
-  const collections = getAllCollectionDefinitions();
-  const projects = getAllProjects();
+  const [collections, projects] = await Promise.all([
+    getAllCollectionDefinitions(),
+    getAllProjects(),
+  ]);
 
   return (
     <PageWrapper>

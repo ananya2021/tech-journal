@@ -1,119 +1,75 @@
 "use server";
 
-import fs from "fs";
-import path from "path";
-import matter from "gray-matter";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { slugify } from "@/lib/slug";
-import { getResearchDirectory, researchSlugExists } from "@/lib/research";
 import { ownerAction } from "@/lib/auth/owner-action";
+import {
+  createResearchNote,
+  deleteResearchNote,
+  toggleResearchCompletion,
+  updateResearchNote,
+} from "@/lib/db/research";
 import type { ResearchFormInput } from "@/types/research";
 
-function generateUniqueSlug(title: string): string {
-  const base = slugify(title) || "untitled-idea";
-  let candidate = base;
-  let suffix = 2;
+const SAFE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-  while (researchSlugExists(candidate)) {
-    candidate = `${base}-${suffix}`;
-    suffix += 1;
+function assertValidSlug(slug: string): string {
+  const trimmed = slug.trim();
+  if (!trimmed || trimmed.length > 120 || !SAFE_SLUG_RE.test(trimmed)) {
+    throw new Error("Invalid research note slug.");
   }
-
-  return candidate;
-}
-
-function buildFileContents(
-  input: ResearchFormInput,
-  draft: boolean,
-  updatedAt: string
-): string {
-  const frontmatter = {
-    title: input.title.trim(),
-    description: input.description.trim(),
-    status: input.status,
-    tags: input.tags,
-    completed: input.completed,
-    draft,
-    updatedAt,
-  };
-
-  return matter.stringify(`${input.content.trim()}\n`, frontmatter);
-}
-
-function writeNoteFile(slug: string, fileContents: string): void {
-  const directory = getResearchDirectory();
-  fs.mkdirSync(directory, { recursive: true });
-  fs.writeFileSync(path.join(directory, `${slug}.mdx`), fileContents, "utf-8");
-}
-
-function removeNoteFile(slug: string): void {
-  const filePath = path.join(getResearchDirectory(), `${slug}.mdx`);
-  if (fs.existsSync(filePath)) {
-    fs.unlinkSync(filePath);
-  }
-}
-
-function revalidateEverywhere(slug: string): void {
-  revalidatePath("/research");
-  revalidatePath(`/research/${slug}`);
+  return trimmed;
 }
 
 export const saveResearchAction = ownerAction(async function saveResearchAction(
   input: ResearchFormInput,
   originalSlug?: string
 ): Promise<void> {
-  const slug = originalSlug ?? generateUniqueSlug(input.title);
-  const now = new Date().toISOString();
-  const fileContents = buildFileContents(input, true, now);
+  if (originalSlug) {
+    const slug = assertValidSlug(originalSlug);
+    await updateResearchNote(slug, { ...input, draft: true });
+  } else {
+    await createResearchNote({ ...input, draft: true });
+  }
 
-  writeNoteFile(slug, fileContents);
-  revalidateEverywhere(slug);
+  revalidatePath("/", "layout");
   redirect("/research");
 });
 
-export const publishResearchAction = ownerAction(async function publishResearchAction(
-  input: ResearchFormInput,
-  originalSlug?: string
-): Promise<void> {
-  const slug = originalSlug ?? generateUniqueSlug(input.title);
-  const now = new Date().toISOString();
-  const fileContents = buildFileContents(input, false, now);
+export const publishResearchAction = ownerAction(
+  async function publishResearchAction(
+    input: ResearchFormInput,
+    originalSlug?: string
+  ): Promise<void> {
+    if (originalSlug) {
+      const slug = assertValidSlug(originalSlug);
+      await updateResearchNote(slug, { ...input, draft: false });
+    } else {
+      await createResearchNote({ ...input, draft: false });
+    }
 
-  writeNoteFile(slug, fileContents);
-  revalidateEverywhere(slug);
-  redirect("/research");
-});
+    revalidatePath("/", "layout");
+    redirect("/research");
+  }
+);
 
 export const toggleResearchCompletionAction = ownerAction(
   async function toggleResearchCompletionAction(
     slug: string,
     completed: boolean
   ): Promise<void> {
-    const filePath = path.join(getResearchDirectory(), `${slug}.mdx`);
-    if (!fs.existsSync(filePath)) return;
-
-    const rawContent = fs.readFileSync(filePath, "utf-8");
-    const { data, content } = matter(rawContent);
-
-    const updatedFrontmatter = {
-      ...data,
-      completed,
-      status: completed ? "completed" : data.status ?? "idea",
-      updatedAt: new Date().toISOString(),
-    };
-
-    const fileContents = matter.stringify(content, updatedFrontmatter);
-    fs.writeFileSync(filePath, fileContents, "utf-8");
-    revalidateEverywhere(slug);
+    const safeSlug = assertValidSlug(slug);
+    await toggleResearchCompletion(safeSlug, completed);
+    revalidatePath("/", "layout");
   }
 );
 
-export const deleteResearchAction = ownerAction(async function deleteResearchAction(
-  slug: string
-): Promise<void> {
-  removeNoteFile(slug);
-  revalidateEverywhere(slug);
-  redirect("/research");
-});
+export const deleteResearchAction = ownerAction(
+  async function deleteResearchAction(slug: string): Promise<void> {
+    const safeSlug = assertValidSlug(slug);
+    await deleteResearchNote(safeSlug);
+    revalidatePath("/", "layout");
+    redirect("/research");
+  }
+);

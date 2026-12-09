@@ -5,15 +5,22 @@ import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { CollectionGrid } from "@/components/collections/collection-grid";
 import { NewCollectionDialog } from "@/components/collections/new-collection-dialog";
+import { getOwnerSession } from "@/lib/auth/session";
 import { getAllCollectionMetas } from "@/lib/collections";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Collections",
   description: "Structured collections of everything I'm learning.",
 };
 
-export default function CollectionsPage() {
-  const collections = getAllCollectionMetas();
+export default async function CollectionsPage() {
+  const [collections, session] = await Promise.all([
+    getAllCollectionMetas(),
+    getOwnerSession(),
+  ]);
+  const isOwner = Boolean(session);
 
   return (
     <PageWrapper>
@@ -32,7 +39,7 @@ export default function CollectionsPage() {
                 read in order, one journal at a time.
               </p>
             </div>
-            <NewCollectionDialog />
+            {isOwner && <NewCollectionDialog />}
           </div>
 
           <CollectionGrid collections={collections} />

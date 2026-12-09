@@ -7,27 +7,19 @@ import { Section } from "@/components/ui/section";
 import { Breadcrumbs } from "@/components/journal/breadcrumbs";
 import { CollectionHeader } from "@/components/collections/collection-header";
 import { PostGrid } from "@/components/journal/post-grid";
-import {
-  getAllCollectionMetas,
-  getCollectionMeta,
-  getCollectionJournals,
-} from "@/lib/collections";
+import { getCollectionMeta, getCollectionJournals } from "@/lib/collections";
+
+export const dynamic = "force-dynamic";
 
 interface CollectionPageProps {
   params: Promise<{ slug: string }>;
-}
-
-export function generateStaticParams() {
-  return getAllCollectionMetas().map((collection) => ({
-    slug: collection.slug,
-  }));
 }
 
 export async function generateMetadata({
   params,
 }: CollectionPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const collection = getCollectionMeta(slug);
+  const collection = await getCollectionMeta(slug);
 
   if (!collection) {
     return { title: "Collection Not Found" };
@@ -41,13 +33,13 @@ export async function generateMetadata({
 
 export default async function CollectionPage({ params }: CollectionPageProps) {
   const { slug } = await params;
-  const collection = getCollectionMeta(slug);
+  const collection = await getCollectionMeta(slug);
 
   if (!collection) {
     notFound();
   }
 
-  const journals = getCollectionJournals(slug);
+  const journals = await getCollectionJournals(slug);
 
   return (
     <PageWrapper>

@@ -27,7 +27,7 @@ export async function generateMetadata({
   }
 
   const { slug } = await params;
-  const note = getResearchNoteBySlug(slug);
+  const note = await getResearchNoteBySlug(slug, { includeDrafts: true });
 
   return {
     title: note ? `Edit — ${note.title}` : "Edit Research Note",
@@ -38,7 +38,7 @@ export async function generateMetadata({
 export default async function EditResearchPage({ params }: EditResearchPageProps) {
   const { slug } = await params;
   await requireOwner(`/research/${slug}/edit`);
-  const note = getResearchNoteBySlug(slug);
+  const note = await getResearchNoteBySlug(slug, { includeDrafts: true });
 
   if (!note) {
     notFound();

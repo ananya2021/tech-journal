@@ -10,10 +10,17 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import { Tag } from "@/components/journal/tag";
+import { UnpublishButton } from "@/components/dashboard/unpublish-button";
 import { formatDate } from "@/lib/format";
 import type { PostMeta } from "@/types/post";
 
-export function ManageablePostCard({ post }: { post: PostMeta }) {
+export function ManageablePostCard({
+  post,
+  isOwner = false,
+}: {
+  post: PostMeta;
+  isOwner?: boolean;
+}) {
   return (
     <Card className="flex h-full flex-col justify-between">
       <Link href={`/journal/${post.slug}`} className="block">
@@ -42,15 +49,18 @@ export function ManageablePostCard({ post }: { post: PostMeta }) {
         </span>
       </CardContent>
 
-      <CardFooter className="pt-0">
-        <Link
-          href={`/dashboard/edit/${post.slug}`}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors duration-300 hover:text-accent-lavender"
-        >
-          <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
-          Edit
-        </Link>
-      </CardFooter>
+      {isOwner && (
+        <CardFooter className="flex items-center justify-between pt-0">
+          <Link
+            href={`/dashboard/edit/${post.slug}`}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors duration-300 hover:text-accent-lavender"
+          >
+            <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Edit
+          </Link>
+          <UnpublishButton slug={post.slug} />
+        </CardFooter>
+      )}
     </Card>
   );
 }
