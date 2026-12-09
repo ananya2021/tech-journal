@@ -37,11 +37,15 @@ export function NewCollectionDialog() {
     setError(null);
 
     startTransition(async () => {
-      await createCollectionAction({
+      const result = await createCollectionAction({
         name: name.trim(),
         description: description.trim(),
         icon: icon.trim() || undefined,
       });
+      if ("ok" in result && !result.ok) {
+        setError(result.error);
+        return;
+      }
       resetForm();
       setOpen(false);
       router.refresh();

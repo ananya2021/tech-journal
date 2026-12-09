@@ -94,7 +94,13 @@ export function EditorShell({
     if (!input) return;
 
     startTransition(async () => {
-      await saveDraftAction(input, isEditingDraft ? entry!.slug : undefined);
+      const result = await saveDraftAction(
+        input,
+        isEditingDraft ? entry!.slug : undefined
+      );
+      if (result && !result.ok) {
+        setError(result.error);
+      }
     });
   }
 
@@ -103,10 +109,12 @@ export function EditorShell({
     if (!input) return;
 
     startTransition(async () => {
-      if (isEditingPublished && entry) {
-        await updatePublishedAction(input, entry.slug);
-      } else {
-        await publishAction(input, entry?.slug, entry?.location);
+      const result =
+        isEditingPublished && entry
+          ? await updatePublishedAction(input, entry.slug)
+          : await publishAction(input, entry?.slug, entry?.location);
+      if (result && !result.ok) {
+        setError(result.error);
       }
     });
   }
@@ -114,7 +122,10 @@ export function EditorShell({
   function handleDelete() {
     if (!entry) return;
     startTransition(async () => {
-      await deleteEntryAction(entry.slug, entry.location);
+      const result = await deleteEntryAction(entry.slug, entry.location);
+      if (result && !result.ok) {
+        setError(result.error);
+      }
     });
   }
 

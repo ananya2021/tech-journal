@@ -19,10 +19,14 @@ export function CompletionCheckbox({
   function handleToggle(event: React.MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
-    const next = !optimisticCompleted;
+    const prev = optimisticCompleted;
+    const next = !prev;
     setOptimisticCompleted(next);
     startTransition(async () => {
-      await toggleResearchCompletionAction(slug, next);
+      const result = await toggleResearchCompletionAction(slug, next);
+      if (result && !result.ok) {
+        setOptimisticCompleted(prev);
+      }
     });
   }
 

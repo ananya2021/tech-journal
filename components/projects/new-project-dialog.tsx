@@ -46,12 +46,16 @@ export function NewProjectDialog() {
       .filter(Boolean);
 
     startTransition(async () => {
-      await createProjectAction({
+      const result = await createProjectAction({
         title: title.trim(),
         description: description.trim(),
         status,
         techStack,
       });
+      if ("ok" in result && !result.ok) {
+        setError(result.error);
+        return;
+      }
       resetForm();
       setOpen(false);
       router.refresh();

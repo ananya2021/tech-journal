@@ -59,7 +59,10 @@ export function ResearchEditorShell({ note }: { note?: ResearchNote }) {
     const input = buildInput();
     if (!input) return;
     startTransition(async () => {
-      await saveResearchAction(input, note?.slug);
+      const result = await saveResearchAction(input, note?.slug);
+      if (result && !result.ok) {
+        setError(result.error);
+      }
     });
   }
 
@@ -67,14 +70,20 @@ export function ResearchEditorShell({ note }: { note?: ResearchNote }) {
     const input = buildInput();
     if (!input) return;
     startTransition(async () => {
-      await publishResearchAction(input, note?.slug);
+      const result = await publishResearchAction(input, note?.slug);
+      if (result && !result.ok) {
+        setError(result.error);
+      }
     });
   }
 
   function handleDelete() {
     if (!note) return;
     startTransition(async () => {
-      await deleteResearchAction(note.slug);
+      const result = await deleteResearchAction(note.slug);
+      if (result && !result.ok) {
+        setError(result.error);
+      }
     });
   }
 

@@ -5,9 +5,13 @@ import { PageWrapper } from "@/components/layout/page-wrapper";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { EditorShell } from "@/components/editor/editor-shell";
+import { LogoutButton } from "@/components/auth/logout-button";
+import { getOwnerSession, requireOwner } from "@/lib/auth/session";
 import { getEntryBySlug } from "@/lib/posts";
 import { getAllCollectionDefinitions } from "@/lib/collections";
 import { getAllProjects } from "@/lib/projects";
+
+export const dynamic = "force-dynamic";
 
 interface EditEntryPageProps {
   params: Promise<{ slug: string }>;
@@ -16,16 +20,26 @@ interface EditEntryPageProps {
 export async function generateMetadata({
   params,
 }: EditEntryPageProps): Promise<Metadata> {
+  const session = await getOwnerSession();
+  if (!session) {
+    return {
+      title: "Edit Entry",
+      robots: { index: false, follow: false },
+    };
+  }
+
   const { slug } = await params;
   const entry = getEntryBySlug(slug);
 
   return {
     title: entry ? `Edit — ${entry.title}` : "Edit Entry",
+    robots: { index: false, follow: false },
   };
 }
 
 export default async function EditEntryPage({ params }: EditEntryPageProps) {
   const { slug } = await params;
+  await requireOwner(`/dashboard/edit/${slug}`);
   const entry = getEntryBySlug(slug);
 
   if (!entry) {
@@ -39,6 +53,9 @@ export default async function EditEntryPage({ params }: EditEntryPageProps) {
     <PageWrapper>
       <Section className="pb-24 pt-16 sm:pt-20">
         <Container>
+          <div className="mx-auto mb-6 flex max-w-6xl justify-end">
+            <LogoutButton />
+          </div>
           <EditorShell entry={entry} collections={collections} projects={projects} />
         </Container>
       </Section>

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { addCollectionDefinition } from "@/lib/collections-store";
 import { addProjectDefinition } from "@/lib/projects-store";
+import { ownerAction } from "@/lib/auth/owner-action";
 
 export interface CreateCollectionInput {
   name: string;
@@ -18,7 +19,7 @@ export interface CreateProjectInput {
   techStack: string[];
 }
 
-export async function createCollectionAction(
+export const createCollectionAction = ownerAction(async function createCollectionAction(
   input: CreateCollectionInput
 ): Promise<{ slug: string }> {
   const collection = addCollectionDefinition(input);
@@ -26,9 +27,9 @@ export async function createCollectionAction(
   revalidatePath("/dashboard/new");
   revalidatePath("/dashboard/edit", "layout");
   return { slug: collection.slug };
-}
+});
 
-export async function createProjectAction(
+export const createProjectAction = ownerAction(async function createProjectAction(
   input: CreateProjectInput
 ): Promise<{ slug: string }> {
   const project = addProjectDefinition(input);
@@ -36,4 +37,4 @@ export async function createProjectAction(
   revalidatePath("/dashboard/new");
   revalidatePath("/dashboard/edit", "layout");
   return { slug: project.slug };
-}
+});

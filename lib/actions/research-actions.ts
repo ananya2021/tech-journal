@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 
 import { slugify } from "@/lib/slug";
 import { getResearchDirectory, researchSlugExists } from "@/lib/research";
+import { ownerAction } from "@/lib/auth/owner-action";
 import type { ResearchFormInput } from "@/types/research";
 
 function generateUniqueSlug(title: string): string {
@@ -59,7 +60,7 @@ function revalidateEverywhere(slug: string): void {
   revalidatePath(`/research/${slug}`);
 }
 
-export async function saveResearchAction(
+export const saveResearchAction = ownerAction(async function saveResearchAction(
   input: ResearchFormInput,
   originalSlug?: string
 ): Promise<void> {
@@ -70,9 +71,9 @@ export async function saveResearchAction(
   writeNoteFile(slug, fileContents);
   revalidateEverywhere(slug);
   redirect("/research");
-}
+});
 
-export async function publishResearchAction(
+export const publishResearchAction = ownerAction(async function publishResearchAction(
   input: ResearchFormInput,
   originalSlug?: string
 ): Promise<void> {
@@ -83,32 +84,36 @@ export async function publishResearchAction(
   writeNoteFile(slug, fileContents);
   revalidateEverywhere(slug);
   redirect("/research");
-}
+});
 
-export async function toggleResearchCompletionAction(
-  slug: string,
-  completed: boolean
+export const toggleResearchCompletionAction = ownerAction(
+  async function toggleResearchCompletionAction(
+    slug: string,
+    completed: boolean
+  ): Promise<void> {
+    const filePath = path.join(getResearchDirectory(), `${slug}.mdx`);
+    if (!fs.existsSync(filePath)) return;
+
+    const rawContent = fs.readFileSync(filePath, "utf-8");
+    const { data, content } = matter(rawContent);
+
+    const updatedFrontmatter = {
+      ...data,
+      completed,
+      status: completed ? "completed" : data.status ?? "idea",
+      updatedAt: new Date().toISOString(),
+    };
+
+    const fileContents = matter.stringify(content, updatedFrontmatter);
+    fs.writeFileSync(filePath, fileContents, "utf-8");
+    revalidateEverywhere(slug);
+  }
+);
+
+export const deleteResearchAction = ownerAction(async function deleteResearchAction(
+  slug: string
 ): Promise<void> {
-  const filePath = path.join(getResearchDirectory(), `${slug}.mdx`);
-  if (!fs.existsSync(filePath)) return;
-
-  const rawContent = fs.readFileSync(filePath, "utf-8");
-  const { data, content } = matter(rawContent);
-
-  const updatedFrontmatter = {
-    ...data,
-    completed,
-    status: completed ? "completed" : data.status ?? "idea",
-    updatedAt: new Date().toISOString(),
-  };
-
-  const fileContents = matter.stringify(content, updatedFrontmatter);
-  fs.writeFileSync(filePath, fileContents, "utf-8");
-  revalidateEverywhere(slug);
-}
-
-export async function deleteResearchAction(slug: string): Promise<void> {
   removeNoteFile(slug);
   revalidateEverywhere(slug);
   redirect("/research");
-}
+});

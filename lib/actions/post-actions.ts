@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 
 import { slugify } from "@/lib/slug";
 import { getJournalDirectory, getDraftsDirectory, slugExists } from "@/lib/posts";
+import { ownerAction } from "@/lib/auth/owner-action";
 import type { PostFormInput } from "@/types/editor";
 import type { EntryLocation } from "@/types/post";
 
@@ -66,7 +67,7 @@ function revalidateEverywhere(slug: string): void {
   revalidatePath("/projects/[slug]", "page");
 }
 
-export async function saveDraftAction(
+export const saveDraftAction = ownerAction(async function saveDraftAction(
   input: PostFormInput,
   originalSlug?: string
 ): Promise<void> {
@@ -77,9 +78,9 @@ export async function saveDraftAction(
   writeEntryFile(getDraftsDirectory(), slug, fileContents);
   revalidateEverywhere(slug);
   redirect("/dashboard");
-}
+});
 
-export async function publishAction(
+export const publishAction = ownerAction(async function publishAction(
   input: PostFormInput,
   originalSlug?: string,
   originalLocation?: EntryLocation
@@ -100,9 +101,9 @@ export async function publishAction(
 
   revalidateEverywhere(slug);
   redirect("/dashboard");
-}
+});
 
-export async function updatePublishedAction(
+export const updatePublishedAction = ownerAction(async function updatePublishedAction(
   input: PostFormInput,
   originalSlug: string
 ): Promise<void> {
@@ -116,9 +117,9 @@ export async function updatePublishedAction(
   writeEntryFile(getJournalDirectory(), originalSlug, fileContents);
   revalidateEverywhere(originalSlug);
   redirect("/dashboard");
-}
+});
 
-export async function deleteEntryAction(
+export const deleteEntryAction = ownerAction(async function deleteEntryAction(
   slug: string,
   location: EntryLocation
 ): Promise<void> {
@@ -128,4 +129,4 @@ export async function deleteEntryAction(
   removeEntryFile(directory, slug);
   revalidateEverywhere(slug);
   redirect("/dashboard");
-}
+});
