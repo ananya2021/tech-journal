@@ -145,20 +145,35 @@ export function ResearchEditorShell({ note }: { note?: ResearchNote }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-muted-foreground">Tags</label>
-          <TagInput tags={tags} onChange={setTags} />
+          <label
+            htmlFor="research-tags"
+            className="text-sm font-medium text-muted-foreground"
+          >
+            Tags
+          </label>
+          <TagInput id="research-tags" tags={tags} onChange={setTags} />
         </div>
 
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <EditorTabs value={tab} onChange={setTab} />
-            <span className="text-sm font-medium text-muted-foreground">Notes</span>
+            {tab === "write" ? (
+              <label
+                htmlFor="research-notes"
+                className="text-sm font-medium text-muted-foreground"
+              >
+                Notes
+              </label>
+            ) : (
+              <span className="text-sm font-medium text-muted-foreground">Notes</span>
+            )}
           </div>
 
           {tab === "write" ? (
             <div className="flex flex-col gap-2">
               <MarkdownToolbar textareaRef={textareaRef} value={content} onChange={setContent} />
               <textarea
+                id="research-notes"
                 ref={textareaRef}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}

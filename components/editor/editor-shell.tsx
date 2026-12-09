@@ -23,10 +23,6 @@ import type { Entry } from "@/types/post";
 import type { CollectionDefinition } from "@/types/collection";
 import type { ProjectDefinition } from "@/types/project";
 
-function todayISODate(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export interface JournalPrefill {
   title?: string;
   excerpt?: string;
@@ -38,11 +34,13 @@ export function EditorShell({
   collections,
   projects,
   prefill,
+  defaultDate = "",
 }: {
   entry?: Entry;
   collections: CollectionDefinition[];
   projects: ProjectDefinition[];
   prefill?: JournalPrefill;
+  defaultDate?: string;
 }) {
   const router = useRouter();
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
@@ -51,7 +49,7 @@ export function EditorShell({
   const [excerpt, setExcerpt] = React.useState(
     entry?.excerpt ?? prefill?.excerpt ?? ""
   );
-  const [date, setDate] = React.useState(entry?.date ?? todayISODate());
+  const [date, setDate] = React.useState(entry?.date ?? defaultDate);
   const [tags, setTags] = React.useState<string[]>(
     entry?.tags ?? prefill?.tags ?? []
   );
@@ -227,8 +225,10 @@ export function EditorShell({
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-muted-foreground">Tags</label>
-            <TagInput tags={tags} onChange={setTags} />
+            <label className="text-sm font-medium text-muted-foreground" htmlFor="tags">
+              Tags
+            </label>
+            <TagInput id="tags" tags={tags} onChange={setTags} />
           </div>
         </div>
 
@@ -249,9 +249,18 @@ export function EditorShell({
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <EditorTabs value={tab} onChange={setTab} />
-            <span className="text-sm font-medium text-muted-foreground">
-              Content
-            </span>
+            {tab === "write" ? (
+              <label
+                htmlFor="content"
+                className="text-sm font-medium text-muted-foreground"
+              >
+                Content
+              </label>
+            ) : (
+              <span className="text-sm font-medium text-muted-foreground">
+                Content
+              </span>
+            )}
           </div>
 
           {tab === "write" ? (
@@ -262,6 +271,7 @@ export function EditorShell({
                 onChange={setContent}
               />
               <textarea
+                id="content"
                 ref={textareaRef}
                 required
                 value={content}

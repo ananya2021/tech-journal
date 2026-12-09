@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { PageWrapper } from "@/components/layout/page-wrapper";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { LoginForm } from "@/components/auth/login-form";
 import { getOwnerSession, sanitizeNextPath } from "@/lib/auth/session";
 
@@ -41,7 +41,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 <p className="mb-1 font-mono text-xs uppercase tracking-widest text-muted-foreground">
                   Owner Access
                 </p>
-                <CardTitle className="text-3xl">Sign in</CardTitle>
+                <h1 className="font-serif text-3xl leading-tight text-foreground">
+                  Sign in
+                </h1>
                 <CardDescription>
                   Sign in with your owner password to create, edit, or publish entries.
                 </CardDescription>

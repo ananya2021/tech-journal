@@ -8,9 +8,11 @@ import { TAG_SUGGESTIONS } from "@/types/editor";
 import { cn } from "@/lib/utils";
 
 export function TagInput({
+  id,
   tags,
   onChange,
 }: {
+  id?: string;
   tags: string[];
   onChange: (tags: string[]) => void;
 }) {
@@ -70,6 +72,8 @@ export function TagInput({
           </span>
         ))}
         <input
+          id={id}
+          aria-label={id ? undefined : "Tags"}
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={handleKeyDown}

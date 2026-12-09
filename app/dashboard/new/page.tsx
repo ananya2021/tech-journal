@@ -60,6 +60,7 @@ export default async function NewEntryPage({ searchParams }: NewEntryPageProps) 
     getAllProjects(),
   ]);
   const prefill = buildPrefill(resolvedParams);
+  const defaultDate = new Date().toISOString().slice(0, 10);
 
   return (
     <PageWrapper>
@@ -72,6 +73,7 @@ export default async function NewEntryPage({ searchParams }: NewEntryPageProps) 
             collections={collections}
             projects={projects}
             prefill={prefill}
+            defaultDate={defaultDate}
           />
         </Container>
       </Section>

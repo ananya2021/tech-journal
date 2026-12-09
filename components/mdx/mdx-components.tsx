@@ -6,11 +6,11 @@ import { isExternalHref, safeHref } from "@/lib/safe-href";
 /**
  * Typography/component overrides used to render compiled MDX (via
  * lib/mdx.tsx's compileMdx) across every published content type — Journal
- * entries and Projects today, Research eventually. Kept as a single shared
+ * entries and Research notes. Kept as a single shared
  * map so the reading experience stays visually consistent and so it's never
  * defined twice. This is separate from components/editor/markdown-preview.tsx,
  * which intentionally uses its own react-markdown component map for the
- * Writing Studio's live preview (see PROJECT.md Section 6).
+ * Writing Studio's live preview.
  */
 export const mdxComponents: MDXComponents = {
   h1: (props: ComponentProps<"h1">) => (

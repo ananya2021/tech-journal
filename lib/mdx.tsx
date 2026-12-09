@@ -1,5 +1,7 @@
 import { compile, run } from "@mdx-js/mdx";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
 import * as runtime from "react/jsx-runtime";
 import type { MDXComponents } from "mdx/types";
 import type { ComponentType } from "react";
@@ -23,7 +25,8 @@ export async function compileMdx(source: string): Promise<MDXContentComponent> {
     outputFormat: "function-body",
     format: "md",
     development: false,
-    remarkPlugins: [remarkGfm],
+    remarkPlugins: [remarkGfm, remarkMath],
+    rehypePlugins: [rehypeKatex],
   });
 
   const { default: MDXContent } = await run(String(compiled), {

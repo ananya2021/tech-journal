@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Pencil } from "lucide-react";
+import "katex/dist/katex.min.css";
 
 import { PageWrapper } from "@/components/layout/page-wrapper";
 import { Container } from "@/components/ui/container";
 import { Section } from "@/components/ui/section";
 import { ResearchStatusBadge } from "@/components/research/research-status-badge";
 import { Tag } from "@/components/journal/tag";
+import { mdxComponents } from "@/components/mdx/mdx-components";
 import { getOwnerSession } from "@/lib/auth/session";
 import { compileMdx } from "@/lib/mdx";
 import { getResearchNoteBySlug } from "@/lib/research";
@@ -101,7 +103,7 @@ export default async function ResearchNotePage({ params }: ResearchNotePageProps
 
             <article>
               {MDXContent ? (
-                <MDXContent />
+                <MDXContent components={mdxComponents} />
               ) : (
                 <p className="text-center text-sm italic text-muted-foreground">
                   No notes written yet.

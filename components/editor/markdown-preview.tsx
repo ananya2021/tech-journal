@@ -2,7 +2,10 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
 import type { Components } from "react-markdown";
+import "katex/dist/katex.min.css";
 
 import { isExternalHref, safeHref } from "@/lib/safe-href";
 
@@ -118,7 +121,11 @@ export function MarkdownPreview({ content }: { content: string }) {
 
   return (
     <div className="mx-auto max-w-none">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={previewComponents}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex]}
+        components={previewComponents}
+      >
         {content}
       </ReactMarkdown>
     </div>
